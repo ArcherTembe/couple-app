@@ -885,9 +885,9 @@ function startAutomaticPaymentVerification(reference) {
 
 function checkPaymentCallback() {
   const params = new URLSearchParams(location.search);
-  const reference = params.get("reference") || params.get("tx_ref") || params.get("payment_id") || state.pendingPaymentReference || localStorage.getItem("pendingPaymentReference");
+  const reference = params.get("reference") || params.get("tx_ref") || params.get("payment_id") || null;
 
-  if (params.get("payment") === "success" || reference) {
+  if ((params.get("payment") === "success" || reference) && reference) {
     startAutomaticPaymentVerification(reference);
   }
 
@@ -1082,9 +1082,18 @@ function init() {
   setInterval(updateCounter, 1000);
   checkPaymentCallback();
 
-  const pendingReference = state.pendingPaymentReference || localStorage.getItem("pendingPaymentReference");
-  if (pendingReference && !isPaid()) {
-    startAutomaticPaymentVerification(pendingReference);
+  const pendingReference = state.pendingPaymentReference || null;
+  const callbackReference = new URLSearchParams(location.search).get("reference")
+    || new URLSearchParams(location.search).get("tx_ref")
+    || new URLSearchParams(location.search).get("payment_id");
+
+  if (callbackReference && !isPaid()) {
+    startAutomaticPaymentVerification(callbackReference);
+  }
+
+  if (!pendingReference && !callbackReference) {
+    localStorage.removeItem("pendingPaymentReference");
+    hidePaymentStatus();
   }
 }
 
