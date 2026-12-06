@@ -48,6 +48,7 @@ let previewMode = false;
 let paymentVerificationRunning = false;
 let paidSession = false;
 let paidPhone = "";
+let paidDraftSaveQueue = Promise.resolve();
 
 const translations = {
   en: {
@@ -105,11 +106,21 @@ function saveDraft() {
 
   clearTimeout(saveDraft.serverTimer);
   saveDraft.serverTimer = setTimeout(() => {
-    persistPaidDraft(state, paidPhone).catch((error) => {
+    saveDraft.serverTimer = null;
+    queuePaidDraftSave(state, paidPhone).catch((error) => {
       console.warn("Could not save paid keepsake:", error);
       showToast(error.message || "Could not save your keepsake.");
     });
   }, 800);
+}
+
+function queuePaidDraftSave(draft, phone) {
+  const snapshot = JSON.parse(JSON.stringify(draft));
+  const pendingSave = paidDraftSaveQueue
+    .catch(() => {})
+    .then(() => persistPaidDraft(snapshot, phone));
+  paidDraftSaveQueue = pendingSave;
+  return pendingSave;
 }
 
 function setLanguage(language) {
@@ -807,13 +818,34 @@ function openLogin() {
     return true;
   }
 
-  function logout() {
-    paidPhone = "";
+  async function logout() {
+    if (!paidSession) return;
+
+    const button = document.getElementById("publishButton");
     clearTimeout(saveDraft.serverTimer);
-    localStorage.removeItem("draft_page");
-    localStorage.removeItem("published_page");
-    setPaid(false);
-    window.location.reload();
+    saveDraft.serverTimer = null;
+    document.body.inert = true;
+    if (button) {
+      button.disabled = true;
+      button.textContent = state.language === "pt" ? "A guardar..." : "Saving...";
+    }
+
+    try {
+      await queuePaidDraftSave(state, paidPhone);
+      paidPhone = "";
+      localStorage.removeItem("draft_page");
+      localStorage.removeItem("published_page");
+      setPaid(false);
+      window.location.reload();
+    } catch (error) {
+      console.error("Could not save paid keepsake before logout:", error);
+      document.body.inert = false;
+      if (button) {
+        button.disabled = false;
+        updateAccountButton();
+      }
+      showToast(error.message || "Could not save your latest changes. You are still logged in.");
+    }
   }
 
   function renderDraftState() {

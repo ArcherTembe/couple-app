@@ -4,7 +4,7 @@
 
 - A fresh visit shows only the demo template, with no saved personal data. Trial edits and compressed photos are temporary and are not written to browser storage or the database.
 - Paid keepsakes require login with the page name and the M-Pesa number used for payment. The server returns content only after confirming the payment and matching that number.
-- Paid login is session-only. Refreshing or reopening the site requires logging in again; the toolbar provides logout and appears again when scrolling back to the top.
+- Paid login is session-only. Refreshing or reopening the site requires logging in again; the toolbar provides logout and appears again when scrolling back to the top. Logout waits for the latest draft to save, and the next login restores the saved draft.
 - Printing is enabled only for the currently logged-in paid session. Sharing a keepsake URL does not grant access; recipients must pass the same paid login check.
 - Browser-based controls cannot prevent screenshots or copying content that is already visible to an authorized user.
 
