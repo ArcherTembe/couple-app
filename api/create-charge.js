@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { isConfirmedCharge, markDraftAsPaid, reconcileNetShopPayment } from "./payment-utils.js";
 
 function cors(res) {
   res.setHeader("Allow", "POST, OPTIONS");
@@ -69,6 +70,10 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, paid: true, reference: existing.reference, draft: existing.draft, pinHash: existing.pin });
     }
 
+    if (existing?.reference && existing.msisdn === msisdn && await reconcileNetShopPayment(existing.reference)) {
+      return res.status(200).json({ ok: true, paid: true, reference: existing.reference, draft: existing.draft, pinHash: existing.pin });
+    }
+
     await supabaseRequest("drafts?on_conflict=slug", {
       method: "POST",
       headers: { Prefer: "resolution=merge-duplicates" },
@@ -118,7 +123,12 @@ export default async function handler(req, res) {
       throw new Error(`NetShop charge failed: ${chargeResult.error.message || chargeResult.error}`);
     }
 
-    return res.status(200).json({ ok: true, reference, charge: chargeResult });
+    const paid = isConfirmedCharge(chargeResult, reference);
+    if (paid && !(await markDraftAsPaid(reference))) {
+      throw new Error("NetShop confirmed the payment, but the draft could not be updated.");
+    }
+
+    return res.status(200).json({ ok: true, paid, reference, charge: chargeResult, draft: paid ? draftRow : undefined, pinHash: paid ? pinHash : undefined });
   } catch (error) {
     return res.status(400).json({ ok: false, error: error.message });
   }

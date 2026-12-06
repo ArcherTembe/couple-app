@@ -2,6 +2,7 @@ const NETSHOP_URL = "https://www.netshop.co.mz/p/y4w6982p";
 const DRAFT_KEY = "draft_page";
 const PAID_KEY = "isPaid";
 const PUBLISHED_KEY = "published_page";
+const PENDING_STARTED_KEY = "pendingPaymentStartedAt";
 
 const partnerDefaults = {
   mode: "partner",
@@ -41,7 +42,7 @@ let paymentVerificationRunning = false;
 
 const translations = {
   en: {
-    partner: "Partner", friend: "Best Friend", preview: "Preview Mode", publish: "Publish & Share (10 MZN)",
+    partner: "Partner", friend: "Best Friend", preview: "Preview Mode", publish: "Log in",
     openingSmall: "A place for your moments", openingTitle: "Welcome to Nossa Vez.", openingSubtitle: "A collection of little moments.", openingButton: "OPEN",
     memories: "Memories", timeline: "Timeline", favorites: "Favorites", letter: "Letter",
     heroLabel: "Our story", heroDescription: "A quiet little corner of the internet where our favorite days, places, photographs and memories get to stay.",
@@ -58,7 +59,7 @@ const translations = {
     print: "Download / Print Keepsake PDF", published: "Published"
   },
   pt: {
-    partner: "Parceiro", friend: "Melhor amigo", preview: "Modo prévia", publish: "Publicar e Partilhar (10 MZN)",
+    partner: "Parceiro", friend: "Melhor amigo", preview: "Modo prévia", publish: "Iniciar sessão",
     openingSmall: "Um lugar para os seus momentos", openingTitle: "Bem-vindos à Nossa Vez.", openingSubtitle: "Uma coleção de pequenos momentos.", openingButton: "ABRIR",
     memories: "Memórias", timeline: "Linha do tempo", favorites: "Favoritos", letter: "Carta",
     heroLabel: "A nossa história", heroDescription: "Um pequeno cantinho da internet onde os nossos dias, lugares, fotografias e memórias favoritos ficam guardados.",
@@ -751,7 +752,9 @@ function openCheckout() {
       }
 
       state.pendingPaymentReference = result.reference;
+      state.pendingPaymentStartedAt = Date.now();
       localStorage.setItem("pendingPaymentReference", result.reference);
+      localStorage.setItem(PENDING_STARTED_KEY, String(Date.now()));
       saveDraft();
 
       startAutomaticPaymentVerification(result.reference);
@@ -805,6 +808,9 @@ function unlockAfterPayment() {
   hidePaymentStatus();
   setPaid(true);
   localStorage.removeItem("pendingPaymentReference");
+  localStorage.removeItem(PENDING_STARTED_KEY);
+  state.pendingPaymentReference = null;
+  state.pendingPaymentStartedAt = null;
   state.slug = normalizeSlug(state.slug);
   if (!state.slug) state.slug = `keepsake-${Date.now().toString(36)}`;
   state.pin = "";
@@ -903,21 +909,25 @@ async function loadPublishedKeepsake(slug, protectedLink) {
     const published = await window.KeepsakeSupabase.loadPublished(slug);
     if (!published) return;
 
-    if (protectedLink && published.pinHash) {
-      showPinLock(published.pinHash);
-    } else {
+    const showPublishedDraft = () => {
       state = { ...state, ...published.draft };
       saveDraft();
       applyDefaultsForMode();
       applyLanguage();
       renderGallery();
+    };
+
+    if (protectedLink && published.pinHash) {
+      showPinLock(published.pinHash, showPublishedDraft);
+    } else {
+      showPublishedDraft();
     }
   } catch (error) {
     console.warn("Could not load published keepsake:", error);
   }
 }
 
-function showPinLock(pinHash) {
+function showPinLock(pinHash, onUnlock) {
   const lock = document.createElement("div");
   lock.className = "pin-lock";
   lock.innerHTML = `<div class="pin-panel"><div class="eyebrow">${state.language === "pt" ? "Recordação privada" : "Private keepsake"}</div><h2>${state.language === "pt" ? "Introduza o PIN de 4 dígitos" : "Enter 4-digit PIN"}</h2><input id="pinUnlock" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><button id="pinUnlockButton" type="button">${state.language === "pt" ? "Abrir recordação" : "Open keepsake"}</button><p id="pinError"></p></div>`;
@@ -927,6 +937,7 @@ function showPinLock(pinHash) {
     const enteredHash = await hashPin(pin);
     if (enteredHash && enteredHash === pinHash) {
       lock.remove();
+      onUnlock();
       setPreviewMode(true);
     } else {
       document.getElementById("pinError").textContent = state.language === "pt" ? "PIN incorreto" : "Incorrect PIN";
@@ -1082,13 +1093,25 @@ function init() {
   setInterval(updateCounter, 1000);
   checkPaymentCallback();
 
-  const pendingReference = state.pendingPaymentReference || null;
+  const pendingReference = state.pendingPaymentReference || localStorage.getItem("pendingPaymentReference") || null;
   const callbackReference = new URLSearchParams(location.search).get("reference")
     || new URLSearchParams(location.search).get("tx_ref")
     || new URLSearchParams(location.search).get("payment_id");
 
   if (callbackReference && !isPaid()) {
     startAutomaticPaymentVerification(callbackReference);
+  } else if (pendingReference && !isPaid()) {
+    const startedAt = Number(localStorage.getItem(PENDING_STARTED_KEY) || state.pendingPaymentStartedAt || 0);
+    const isRecent = startedAt > 0 && Date.now() - startedAt < 6 * 60 * 60 * 1000;
+    if (isRecent) {
+      startAutomaticPaymentVerification(pendingReference);
+    } else {
+      localStorage.removeItem("pendingPaymentReference");
+      localStorage.removeItem(PENDING_STARTED_KEY);
+      state.pendingPaymentReference = null;
+      state.pendingPaymentStartedAt = null;
+      saveDraft();
+    }
   }
 
   if (!pendingReference && !callbackReference) {

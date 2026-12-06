@@ -1,3 +1,5 @@
+import { reconcileNetShopPayment } from "./payment-utils.js";
+
 function normalizeMsisdn(phone) {
   const digits = String(phone || "").replace(/\D/g, "");
   if (/^2588[45]\d{7}$/.test(digits)) return `+${digits}`;
@@ -31,7 +33,15 @@ export default async function handler(req, res) {
 
   const rows = await response.json();
   const row = Array.isArray(rows) ? rows[0] : null;
-  const paid = row?.is_paid === true && row.msisdn === msisdn;
+  const matchesNumber = row?.msisdn === msisdn;
+  let paid = row?.is_paid === true && matchesNumber;
+  if (!paid && matchesNumber && row?.reference) {
+    try {
+      paid = await reconcileNetShopPayment(row.reference);
+    } catch (error) {
+      return res.status(502).json({ paid: false, error: error.message || "Could not verify payment status." });
+    }
+  }
 
   return res.status(200).json({ paid, reference: paid ? row.reference : null, draft: paid ? row.draft : null, pinHash: paid ? row.pin : null });
 }

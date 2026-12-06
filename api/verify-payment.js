@@ -1,3 +1,5 @@
+import { reconcileNetShopPayment } from "./payment-utils.js";
+
 function cors(res) {
   res.setHeader("Allow", "POST, OPTIONS");
   res.setHeader("Content-Type", "application/json");
@@ -18,8 +20,8 @@ export default async function handler(req, res) {
   }
 
   const filter = reference
-    ? `reference=eq.${encodeURIComponent(reference)}&select=is_paid&limit=1`
-    : `slug=eq.${encodeURIComponent(slug)}&select=is_paid&limit=1`;
+    ? `reference=eq.${encodeURIComponent(reference)}&select=is_paid,reference&limit=1`
+    : `slug=eq.${encodeURIComponent(slug)}&select=is_paid,reference&limit=1`;
 
   const response = await fetch(`${supabaseUrl}/rest/v1/drafts?${filter}`, {
     headers: {
@@ -34,5 +36,16 @@ export default async function handler(req, res) {
   }
 
   const rows = await response.json();
-  return res.status(200).json({ paid: Array.isArray(rows) && rows[0]?.is_paid === true });
+  const row = Array.isArray(rows) ? rows[0] : null;
+  if (!row) return res.status(200).json({ paid: false });
+  if (row.is_paid === true) return res.status(200).json({ paid: true });
+
+  try {
+    const paid = row.reference
+      ? await reconcileNetShopPayment(row.reference)
+      : false;
+    return res.status(200).json({ paid });
+  } catch (error) {
+    return res.status(502).json({ error: error.message || "Could not verify payment status" });
+  }
 }

@@ -14,9 +14,9 @@
 
 ## Automatic unlock
 
-Set `verifyUrl` in [netshop-config.js](netshop-config.js) to a secure endpoint. After the customer pays, the app polls that endpoint every few seconds and calls `unlockAfterPayment()` only when it returns `{ "paid": true }`.
+The app polls `/api/verify-payment` after a charge is created. That endpoint checks NetShop's authenticated charge-status API and confirms the amount, currency, method, and reference before marking the matching draft as paid. The charge response and the manual recovery flow use the same checks; the webhook remains an additional confirmation path.
 
-The endpoint should verify NetShop payment status, the expected 10 MZN amount, the slug/reference, and webhook or transaction uniqueness before responding. After confirmation, the endpoint should update the corresponding `drafts` row with `is_paid=true`.
+NetShop's status endpoint is queried by the charge reference when a webhook is delayed or missed. It returns `paid: true` only after a matching 10 MZN M-Pesa charge is confirmed and the corresponding `drafts` row is updated.
 
 ## Required secure backend
 
