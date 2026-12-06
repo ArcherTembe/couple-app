@@ -53,7 +53,7 @@ const translations = {
     forYou: "For you", oneMore: "One more thing.", footer: "made for two.", songPlaceholder: "Spotify or YouTube link", placePlaceholder: "Place name or Google Maps link",
     reminder: "Anniversary / friendship reminder", reminderEmail1: "First email address", reminderEmail2: "Second email address",
     slug: "Custom URL slug", pin: "Optional 4-digit PIN", publishTitle: "Publish your keepsake", publishHeading: "Publish & Share",
-    oneTime: "One-time publishing", pay: "Pay via M-Pesa (NetShop)", verify: "I have paid - verify unlock", paymentNote: "NetShop payment is verified only by a successful callback or webhook. Never share PIN or payment credentials.",
+    oneTime: "One-time publishing", pay: "Pay with M-Pesa", verify: "I have paid - verify unlock", paymentNote: "Payment is confirmed securely before publishing. Never share PIN or payment credentials.",
     privateKeepsake: "Private keepsake", enterPin: "Enter 4-digit PIN", openKeepsake: "Open keepsake", incorrectPin: "Incorrect PIN",
     print: "Download / Print Keepsake PDF", published: "Published"
   },
@@ -70,7 +70,7 @@ const translations = {
     forYou: "Para ti", oneMore: "Mais uma coisa.", footer: "feito para dois.", songPlaceholder: "Link do Spotify ou YouTube", placePlaceholder: "Nome do lugar ou link do Google Maps",
     reminder: "Lembrete de aniversário / amizade", reminderEmail1: "Primeiro endereço de email", reminderEmail2: "Segundo endereço de email",
     slug: "Endereço personalizado", pin: "PIN opcional de 4 dígitos", publishTitle: "Publique a sua recordação", publishHeading: "Publicar e Partilhar",
-    oneTime: "Pagamento único", pay: "Pagar via M-Pesa (NetShop)", verify: "Já paguei - verificar desbloqueio", paymentNote: "O pagamento NetShop só é confirmado por uma resposta ou webhook válido. Nunca partilhe PIN ou dados de pagamento.",
+    oneTime: "Pagamento único", pay: "Pagar com M-Pesa", verify: "Já paguei - verificar desbloqueio", paymentNote: "O pagamento só é confirmado com segurança antes da publicação. Nunca partilhe PIN ou dados de pagamento.",
     privateKeepsake: "Recordação privada", enterPin: "Introduza o PIN de 4 dígitos", openKeepsake: "Abrir recordação", incorrectPin: "PIN incorreto",
     print: "Descarregar / Imprimir recordação em PDF", published: "Publicado"
   }
@@ -676,14 +676,19 @@ function openCheckout() {
       <label>${state.language === "pt" ? "Endereço personalizado" : "Custom URL slug"}<input id="slugInput" value="${escapeHtml(state.slug || "")}" placeholder="ana-and-joao" maxlength="48"></label>
       <label>${state.language === "pt" ? "Número M-Pesa" : "M-Pesa phone number"}<input id="phoneInput" type="tel" inputmode="tel" maxlength="16" placeholder="84 123 4567"></label>
       <label>${state.language === "pt" ? "PIN opcional de 4 dígitos" : "Optional 4-digit PIN"}<input id="pinInput" value="" inputmode="numeric" maxlength="4" pattern="\\d{4}" placeholder="1234"></label>
+      <div class="payment-method"><span class="payment-method-mark">M</span><div><strong>${state.language === "pt" ? "Apenas M-Pesa" : "M-Pesa only"}</strong><small>${state.language === "pt" ? "Esta publicação aceita apenas M-Pesa em Moçambique." : "This publishing option accepts M-Pesa only in Mozambique."}</small></div></div>
       <div class="checkout-price"><strong>10 MZN</strong><span>${state.language === "pt" ? "Pagamento único" : "One-time publishing"}</span></div>
-      <button id="netshopButton" class="netshop-button" type="button">${state.language === "pt" ? "Pagar via M-Pesa (NetShop)" : "Pay via M-Pesa (NetShop)"}</button>
+      <div id="checkoutProcessing" class="checkout-processing" hidden><span class="checkout-spinner"></span><div><strong>${state.language === "pt" ? "Aguarde um momento" : "Please wait"}</strong><small>${state.language === "pt" ? "Processando o pedido via M-Pesa..." : "Processing your M-Pesa payment request..."}</small></div></div>
+      <button id="netshopButton" class="netshop-button" type="button">${state.language === "pt" ? "Pagar com M-Pesa" : "Pay with M-Pesa"}</button>
       <button id="checkPaymentButton" class="check-payment-button" type="button">${state.language === "pt" ? "Já paguei - verificar desbloqueio" : "I have paid - verify unlock"}</button>
-      <p class="payment-note">${state.language === "pt" ? "O pagamento NetShop só é confirmado por uma resposta ou webhook válido. Nunca partilhe PIN ou dados de pagamento." : "NetShop payment is verified only by a successful callback or webhook. Never share PIN or payment credentials."}</p>
+      <p class="payment-note">${state.language === "pt" ? "O pagamento só é confirmado com segurança antes da publicação. Nunca partilhe PIN ou dados de pagamento." : "Payment is confirmed securely before publishing. Never share PIN or payment credentials."}</p>
     </div>`;
   document.body.appendChild(modal);
 
-  modal.querySelector(".checkout-close").addEventListener("click", () => modal.remove());
+  modal.querySelector(".checkout-close").addEventListener("click", () => {
+    modal.remove();
+    if (paymentVerificationRunning) showPaymentStatus("pending");
+  });
   modal.querySelector("#netshopButton").addEventListener("click", async (event) => {
     const button = event.currentTarget;
     const phone = document.getElementById("phoneInput").value.trim();
@@ -697,7 +702,7 @@ function openCheckout() {
     }
 
     const phoneDigits = phone.replace(/\D/g, "");
-    if (!/^((258)?8[245])[0-9]{7,8}$/.test(phoneDigits)) {
+    if (!/^((258)?8[45])[0-9]{7}$/.test(phoneDigits)) {
       showToast(state.language === "pt" ? "Introduza um número M-Pesa válido de Moçambique." : "Enter a valid Mozambique M-Pesa phone number.");
       document.getElementById("phoneInput").focus();
       return;
@@ -715,7 +720,9 @@ function openCheckout() {
     saveDraft();
 
     button.disabled = true;
-    button.textContent = state.language === "pt" ? "A iniciar pagamento..." : "Starting payment...";
+    button.textContent = state.language === "pt" ? "A iniciar M-Pesa..." : "Starting M-Pesa...";
+    const processing = document.getElementById("checkoutProcessing");
+    if (processing) processing.hidden = false;
 
     try {
       const response = await fetch("/api/create-charge", {
@@ -723,9 +730,25 @@ function openCheckout() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ slug, phone, draft: state, pin })
       });
-      const result = await response.json();
+      const responseText = await response.text();
+      let result = {};
+      try {
+        result = responseText ? JSON.parse(responseText) : {};
+      } catch (_) {
+        throw new Error(responseText
+          ? `Payment API returned ${response.status}: ${responseText.slice(0, 180)}`
+          : `Payment API returned ${response.status} without a response body.`);
+      }
+
       if (!response.ok || !result.ok || !result.reference) {
-        throw new Error(result.error || "Could not create payment charge.");
+        throw new Error(result.error || `Could not create payment charge (${response.status}).`);
+      }
+
+      if (result.paid) {
+        state = { ...state, ...(result.draft || {}), slug, pinHash: result.pinHash || state.pinHash || "" };
+        saveDraft();
+        unlockAfterPayment();
+        return;
       }
 
       state.pendingPaymentReference = result.reference;
@@ -737,12 +760,41 @@ function openCheckout() {
     } catch (error) {
       showToast(error.message);
       button.disabled = false;
-      button.textContent = state.language === "pt" ? "Pagar via M-Pesa (NetShop)" : "Pay via M-Pesa (NetShop)";
+      button.textContent = state.language === "pt" ? "Tentar novamente via M-Pesa" : "Try M-Pesa again";
+      const processing = document.getElementById("checkoutProcessing");
+      if (processing) processing.hidden = true;
     }
   });
-  modal.querySelector("#checkPaymentButton").addEventListener("click", () => {
-    const reference = state.pendingPaymentReference || localStorage.getItem("pendingPaymentReference") || null;
-    startAutomaticPaymentVerification(reference);
+  modal.querySelector("#checkPaymentButton").addEventListener("click", async () => {
+    const slug = normalizeSlug(document.getElementById("slugInput").value);
+    const phone = document.getElementById("phoneInput").value.trim();
+
+    if (!slug || !phone) {
+      showToast(state.language === "pt" ? "Introduza o endereço e o número M-Pesa." : "Enter your slug and M-Pesa number.");
+      return;
+    }
+
+    showPaymentStatus("checking");
+
+    try {
+      const response = await fetch("/api/recover-payment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug, phone })
+      });
+      const result = await response.json();
+
+      if (result.paid) {
+        state = { ...state, ...(result.draft || {}), slug, pinHash: result.pinHash || state.pinHash || "" };
+        saveDraft();
+        unlockAfterPayment();
+      } else {
+        showPaymentStatus("pending");
+        showToast(state.language === "pt" ? "Pagamento ainda não confirmado para este número." : "Payment is not confirmed for this number yet.");
+      }
+    } catch (_) {
+      showPaymentStatus("error");
+    }
   });
 }
 
@@ -751,6 +803,7 @@ function normalizeSlug(value) {
 }
 
 function unlockAfterPayment() {
+  hidePaymentStatus();
   setPaid(true);
   localStorage.removeItem("pendingPaymentReference");
   state.slug = normalizeSlug(state.slug);
@@ -772,27 +825,59 @@ function showPublishSuccess() {
   const shareUrl = `${location.origin}${location.pathname}?p=${encodeURIComponent(state.slug)}${state.pinHash ? "&protected=1" : ""}`;
   const panel = document.createElement("div");
   panel.className = "publish-success";
-  panel.innerHTML = `<strong>${state.language === "pt" ? "Publicado" : "Published"}</strong><a href="${shareUrl}" target="_blank">${shareUrl}</a><button id="printButton" type="button">${state.language === "pt" ? "Descarregar / Imprimir recordação em PDF" : "Download / Print Keepsake PDF"}</button>`;
+  panel.innerHTML = `
+    <div class="payment-success-heading"><span class="payment-success-check">✓</span><strong>${state.language === "pt" ? "Pagamento confirmado · Publicado" : "Payment confirmed · Published"}</strong></div>
+    <a href="${shareUrl}" target="_blank">${shareUrl}</a>
+    <div class="publish-success-actions"><button id="copyLinkButton" type="button">${state.language === "pt" ? "Copiar link" : "Copy link"}</button><button id="printButton" type="button">${state.language === "pt" ? "Imprimir / PDF" : "Print / PDF"}</button></div>`;
   document.body.appendChild(panel);
   document.getElementById("printButton").addEventListener("click", () => window.print());
+  document.getElementById("copyLinkButton").addEventListener("click", async (event) => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      event.currentTarget.textContent = state.language === "pt" ? "Link copiado" : "Link copied";
+    } catch (_) {
+      showToast(state.language === "pt" ? "Não foi possível copiar automaticamente." : "Could not copy automatically.");
+    }
+  });
+}
+
+function showPaymentStatus(status) {
+  let panel = document.getElementById("paymentStatus");
+  if (!panel) {
+    panel = document.createElement("div");
+    panel.id = "paymentStatus";
+    panel.className = "payment-status";
+    document.body.appendChild(panel);
+  }
+
+  const copy = {
+    checking: state.language === "pt" ? "A confirmar pagamento..." : "Confirming payment...",
+    pending: state.language === "pt" ? "Aguardando confirmação segura" : "Waiting for secure confirmation",
+    error: state.language === "pt" ? "Não foi possível confirmar agora" : "Could not confirm payment yet"
+  };
+
+  panel.innerHTML = `<span class="payment-status-dot"></span><div><strong>${copy[status]}</strong><small>${state.language === "pt" ? "Pode fechar esta página; a confirmação continua ligada à referência." : "You can close this page; confirmation stays linked to its reference."}</small></div>`;
+  panel.dataset.status = status;
+}
+
+function hidePaymentStatus() {
+  document.getElementById("paymentStatus")?.remove();
 }
 
 function startAutomaticPaymentVerification(reference) {
   if (paymentVerificationRunning) return;
   if (!window.NetShopPayments) {
-    showToast("Payment verifier is unavailable.");
+    showToast(state.language === "pt" ? "A verificação de pagamento não está disponível." : "Payment verification is unavailable.");
     return;
   }
 
   paymentVerificationRunning = true;
-  showToast(state.language === "pt" ? "A verificar o pagamento automaticamente..." : "Checking payment automatically...");
+  showPaymentStatus("checking");
   window.NetShopPayments.pollUntilPaid(
     reference,
     () => unlockAfterPayment(),
     (message) => {
-      const button = document.getElementById("checkPaymentButton");
-      if (button) button.textContent = message;
-      showToast(message);
+      if (message !== "Checking payment...") showPaymentStatus("pending");
     }
   ).finally(() => {
     paymentVerificationRunning = false;

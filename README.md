@@ -50,3 +50,7 @@ Set the NetShop webhook URL to `/api/netshop-webhook` on the deployed domain.
 4. Keep the service-role key out of every browser file.
 5. Draft and publish writes must use secure server endpoints, not direct public table policies.
 6. Issue Supabase signed upload URLs from the backend and restrict uploaded file types and size server-side.
+
+## Picture storage
+
+Memory photos are stored in the Supabase Storage bucket `keepsakes`, under `drafts/<unique-name>`. The public URL is saved in the keepsake draft, and paid drafts remain accessible through the server-side slug lookup. For stronger production security, replace direct anonymous uploads with signed upload URLs issued by the backend.

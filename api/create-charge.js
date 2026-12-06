@@ -7,8 +7,8 @@ function cors(res) {
 
 function formatMsisdn(phone) {
   const digits = String(phone || "").replace(/\D/g, "");
-  if (/^2588[245]\d{7}$/.test(digits)) return `+${digits}`;
-  if (/^8[245]\d{7}$/.test(digits)) return `+258${digits}`;
+  if (/^2588[45]\d{7}$/.test(digits)) return `+${digits}`;
+  if (/^8[45]\d{7}$/.test(digits)) return `+258${digits}`;
   throw new Error("Invalid Mozambique M-Pesa number. Use 84/85 followed by 7 digits.");
 }
 
@@ -59,6 +59,16 @@ export default async function handler(req, res) {
       pinHash
     };
 
+    const existingResponse = await supabaseRequest(`drafts?slug=eq.${encodeURIComponent(normalizedSlug)}&select=is_paid,reference,msisdn,draft,pin&limit=1`, {
+      method: "GET"
+    });
+    const existingRows = await existingResponse.json();
+    const existing = Array.isArray(existingRows) ? existingRows[0] : null;
+
+    if (existing?.is_paid === true && existing.msisdn === msisdn) {
+      return res.status(200).json({ ok: true, paid: true, reference: existing.reference, draft: existing.draft, pinHash: existing.pin });
+    }
+
     await supabaseRequest("drafts?on_conflict=slug", {
       method: "POST",
       headers: { Prefer: "resolution=merge-duplicates" },
@@ -67,6 +77,7 @@ export default async function handler(req, res) {
         draft: draftRow,
         is_paid: false,
         pin: pinHash,
+        msisdn,
         reference,
         updated_at: new Date().toISOString()
       })
@@ -90,10 +101,24 @@ export default async function handler(req, res) {
     });
 
     if (!chargeResponse.ok) {
-      throw new Error(`NetShop charge failed (${chargeResponse.status}): ${await chargeResponse.text()}`);
+      const upstreamBody = await chargeResponse.text();
+      const safeBody = upstreamBody.slice(0, 500);
+      console.error("NetShop charge failed", { status: chargeResponse.status, body: safeBody, reference });
+      throw new Error(`NetShop rejected the charge (${chargeResponse.status}). ${safeBody || "No response body."}`);
     }
 
-    return res.status(200).json({ ok: true, reference });
+    const chargeBody = await chargeResponse.text();
+    let chargeResult = null;
+    if (chargeBody) {
+      try { chargeResult = JSON.parse(chargeBody); }
+      catch (_) { throw new Error("NetShop returned an invalid JSON charge response."); }
+    }
+
+    if (chargeResult && chargeResult.error) {
+      throw new Error(`NetShop charge failed: ${chargeResult.error.message || chargeResult.error}`);
+    }
+
+    return res.status(200).json({ ok: true, reference, charge: chargeResult });
   } catch (error) {
     return res.status(400).json({ ok: false, error: error.message });
   }

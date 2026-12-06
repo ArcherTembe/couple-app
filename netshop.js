@@ -16,8 +16,14 @@
       })
     });
 
-    if (!response.ok) throw new Error(`Verification failed (${response.status})`);
-    const result = await response.json();
+    const responseText = await response.text();
+    let result = {};
+    try {
+      result = responseText ? JSON.parse(responseText) : {};
+    } catch (_) {
+      throw new Error(`Verification API returned ${response.status}: ${responseText.slice(0, 180)}`);
+    }
+    if (!response.ok) throw new Error(result.error || `Verification failed (${response.status})`);
     return result?.paid === true;
   }
 
@@ -39,7 +45,9 @@
         onState?.(error.message);
       }
 
-      onState?.(`Checking payment... ${attempt + 1}/${attempts}`);
+      if (attempt % 5 === 0) {
+        onState?.(`Checking payment...`);
+      }
       await new Promise((resolve) => setTimeout(resolve, config.pollIntervalMs || 3000));
     }
 

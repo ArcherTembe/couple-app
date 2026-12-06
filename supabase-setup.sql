@@ -5,11 +5,14 @@ create table if not exists public.drafts (
   is_paid boolean not null default false,
   pin text,
   reference text unique,
+  msisdn text,
   updated_at timestamptz not null default now()
 );
 
 alter table public.drafts add column if not exists reference text;
+alter table public.drafts add column if not exists msisdn text;
 create unique index if not exists drafts_reference_key on public.drafts(reference);
+create index if not exists drafts_slug_msisdn_key on public.drafts(slug, msisdn);
 
 alter table public.drafts enable row level security;
 
