@@ -44,6 +44,7 @@ const friendDefaults = {
 let state = loadDraft();
 let previewMode = false;
 let paymentVerificationRunning = false;
+let publishedLinkPrintAccess = false;
 
 const translations = {
   en: {
@@ -61,7 +62,7 @@ const translations = {
     slug: "Custom URL slug", pin: "Optional 4-digit PIN", publishTitle: "Publish your keepsake", publishHeading: "Publish & Share",
     oneTime: "One-time publishing", pay: "Pay with M-Pesa", verify: "I have paid - verify unlock", paymentNote: "Payment is confirmed securely before publishing. Never share PIN or payment credentials.",
     privateKeepsake: "Private keepsake", enterPin: "Enter 4-digit PIN", openKeepsake: "Open keepsake", incorrectPin: "Incorrect PIN",
-    previewSite: "Preview the site", previewSiteNote: "Look around the sample without opening this private keepsake.",
+    previewSite: "Preview the site", previewSiteNote: "Look around the sample without opening this private keepsake.", exitPreview: "Exit preview",
     print: "Download / Print Keepsake PDF", printShort: "Print / PDF", addPhoto: "Add photo", changePhoto: "Change photo",
     photoAdded: "Photo added.", photoUploadFallback: "Image storage is unavailable; using a compressed local image.",
     photoFailed: "Could not add this picture.", published: "Published"
@@ -81,7 +82,7 @@ const translations = {
     slug: "Endereço personalizado", pin: "PIN opcional de 4 dígitos", publishTitle: "Publique a sua recordação", publishHeading: "Publicar e Partilhar",
     oneTime: "Pagamento único", pay: "Pagar com M-Pesa", verify: "Já paguei - verificar desbloqueio", paymentNote: "O pagamento só é confirmado com segurança antes da publicação. Nunca partilhe PIN ou dados de pagamento.",
     privateKeepsake: "Recordação privada", enterPin: "Introduza o PIN de 4 dígitos", openKeepsake: "Abrir recordação", incorrectPin: "PIN incorreto",
-    previewSite: "Pré-visualizar o site", previewSiteNote: "Veja o exemplo sem abrir esta recordação privada.",
+    previewSite: "Pré-visualizar o site", previewSiteNote: "Veja o exemplo sem abrir esta recordação privada.", exitPreview: "Sair da prévia",
     print: "Descarregar / Imprimir recordação em PDF", printShort: "Imprimir / PDF", addPhoto: "Adicionar foto", changePhoto: "Alterar foto",
     photoAdded: "Foto adicionada.", photoUploadFallback: "O armazenamento de imagens está indisponível; será usada uma imagem comprimida local.",
     photoFailed: "Não foi possível adicionar esta imagem.", published: "Publicado"
@@ -320,7 +321,7 @@ function applyLanguage() {
   const publishButton = document.getElementById("publishButton");
   if (modePartner) modePartner.textContent = text.partner;
   if (modeFriend) modeFriend.textContent = text.friend;
-  if (previewToggle) previewToggle.textContent = text.preview;
+  if (previewToggle) previewToggle.textContent = previewMode ? text.exitPreview : text.preview;
   if (publishButton) publishButton.textContent = text.publish;
 
   document.getElementById("langEn")?.classList.toggle("active", language === "en");
@@ -343,6 +344,27 @@ function isPaid() {
 
 function setPaid(value) {
   localStorage.setItem(PAID_KEY, value ? "true" : "false");
+}
+
+function canPrintKeepsake() {
+  return isPaid() || publishedLinkPrintAccess;
+}
+
+function updatePrintAccess() {
+  const allowed = canPrintKeepsake();
+  document.body.classList.toggle("print-authorized", allowed);
+  const printButton = document.getElementById("printKeepsakeButton");
+  if (printButton) printButton.hidden = !allowed;
+}
+
+function printKeepsake() {
+  if (!canPrintKeepsake()) {
+    showToast(state.language === "pt"
+      ? "A impressão fica disponível após o pagamento ou ao abrir um link partilhado."
+      : "Printing is available after payment or when you open a shared link.");
+    return;
+  }
+  window.print();
 }
 
 async function hashPin(pin) {
@@ -677,6 +699,13 @@ function createEditorChrome() {
 function setPreviewMode(enabled) {
   previewMode = enabled;
   document.body.classList.toggle("preview-mode", enabled);
+  const toggle = document.getElementById("previewToggle");
+  if (toggle) toggle.checked = enabled;
+  const label = document.querySelector(".preview-toggle span");
+  if (label) {
+    const text = translations[state.language === "pt" ? "pt" : "en"];
+    label.textContent = enabled ? text.exitPreview : text.preview;
+  }
   document.querySelectorAll(".editable").forEach((element) => {
     element.contentEditable = enabled ? "false" : "true";
   });
@@ -945,6 +974,7 @@ function bindFloatingNote() {
 function unlockAfterPayment() {
   hidePaymentStatus();
   setPaid(true);
+  updatePrintAccess();
   localStorage.removeItem("pendingPaymentReference");
   localStorage.removeItem(PENDING_STARTED_KEY);
   state.pendingPaymentReference = null;
@@ -974,7 +1004,7 @@ function showPublishSuccess() {
     <a href="${shareUrl}" target="_blank">${shareUrl}</a>
     <div class="publish-success-actions"><button id="copyLinkButton" type="button">${state.language === "pt" ? "Copiar link" : "Copy link"}</button><button id="printButton" type="button">${state.language === "pt" ? "Imprimir / PDF" : "Print / PDF"}</button></div>`;
   document.body.appendChild(panel);
-  document.getElementById("printButton").addEventListener("click", () => window.print());
+  document.getElementById("printButton").addEventListener("click", printKeepsake);
   panel.querySelector(".publish-success-dismiss").addEventListener("click", () => panel.remove());
   enableSwipeToDismiss(panel);
   document.getElementById("copyLinkButton").addEventListener("click", async (event) => {
@@ -1041,11 +1071,11 @@ function checkPaymentCallback() {
   }
 
   if (params.get("p")) {
-    loadPublishedKeepsake(params.get("p"), params.get("protected") === "1");
+    loadPublishedKeepsake(params.get("p"));
   }
 }
 
-async function loadPublishedKeepsake(slug, protectedLink) {
+async function loadPublishedKeepsake(slug) {
   if (!window.KeepsakeSupabase?.configured) return;
 
   try {
@@ -1054,6 +1084,8 @@ async function loadPublishedKeepsake(slug, protectedLink) {
 
     const showPublishedDraft = () => {
       state = { ...state, ...published.draft };
+      publishedLinkPrintAccess = true;
+      updatePrintAccess();
       saveDraft();
       applyDefaultsForMode();
       applyLanguage();
@@ -1061,7 +1093,7 @@ async function loadPublishedKeepsake(slug, protectedLink) {
       renderFavoritePhotos();
     };
 
-    if (protectedLink && published.pinHash) {
+    if (published.pinHash) {
       showPinLock(published.pinHash, showPublishedDraft);
     } else {
       showPublishedDraft();
@@ -1309,7 +1341,8 @@ function init() {
   setupHearts();
   renderGallery();
   applyLanguage();
-  document.getElementById("printKeepsakeButton").addEventListener("click", () => window.print());
+  updatePrintAccess();
+  document.getElementById("printKeepsakeButton").addEventListener("click", printKeepsake);
   updateCounter();
   setInterval(updateCounter, 1000);
   checkPaymentCallback();

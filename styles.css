@@ -2338,12 +2338,25 @@ footer {
     white-space: nowrap;
 }
 
-.preview-mode .editor-toolbar,
+.preview-mode .editor-toolbar {
+    width: auto;
+    min-height: 0;
+    grid-template-columns: auto;
+}
+
+.preview-mode .editor-toolbar > :not(.preview-toggle),
 .preview-mode .hero-photo-button,
 .preview-mode .favorite-control,
 .preview-mode .favorite-photo-control,
 .preview-mode .reminder-panel {
     display: none;
+}
+
+.preview-mode .preview-toggle {
+    grid-row: auto;
+    grid-column: auto;
+    justify-self: center;
+    padding: 4px 8px;
 }
 
 .preview-mode .editable {
@@ -2927,6 +2940,10 @@ footer {
 }
 
 @media print {
+    body:not(.print-authorized) {
+        display: none !important;
+    }
+
     .container {
         width: calc(100% - 24mm);
         max-width: 1100px;
@@ -2946,6 +2963,7 @@ footer {
     .publish-success,
     .app-toast,
     .payment-status,
+    .relationship-date-input,
     footer {
         display: none !important;
     }

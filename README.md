@@ -5,6 +5,7 @@
 - The app stores draft text, photos, settings, and publish choices in `localStorage` under `draft_page`.
 - Photos are compressed and previewed as Base64 data URLs.
 - No login or payment is required to edit or preview the draft.
+- Print / PDF is enabled after payment or after a published shared keepsake loads; PIN-protected links enable it only after the PIN is accepted. The editable start-date picker is omitted from print output.
 
 ## NetShop publishing
 
