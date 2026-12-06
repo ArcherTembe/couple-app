@@ -11,8 +11,7 @@
       headers: { "Content-Type": "application/json" },
       credentials: "include",
       body: JSON.stringify({
-        reference: reference || null,
-        slug: JSON.parse(localStorage.getItem("draft_page") || "{}").slug || null
+        reference: reference || null
       })
     });
 
@@ -38,7 +37,7 @@
       try {
         const paid = await verifyPayment(reference);
         if (paid) {
-          onPaid?.();
+          await onPaid?.();
           return;
         }
       } catch (error) {

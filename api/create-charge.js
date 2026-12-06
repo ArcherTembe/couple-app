@@ -69,6 +69,9 @@ export default async function handler(req, res) {
     if (existing?.is_paid === true && existing.msisdn === msisdn) {
       return res.status(200).json({ ok: true, paid: true, reference: existing.reference, draft: existing.draft, pinHash: existing.pin });
     }
+    if (existing?.is_paid === true) {
+      return res.status(409).json({ ok: false, error: "That keepsake address is already in use." });
+    }
 
     if (existing?.reference && existing.msisdn === msisdn && await reconcileNetShopPayment(existing.reference)) {
       return res.status(200).json({ ok: true, paid: true, reference: existing.reference, draft: existing.draft, pinHash: existing.pin });
@@ -79,9 +82,9 @@ export default async function handler(req, res) {
       headers: { Prefer: "resolution=merge-duplicates" },
       body: JSON.stringify({
         slug: normalizedSlug,
-        draft: draftRow,
+        draft: {},
         is_paid: false,
-        pin: pinHash,
+        pin: null,
         msisdn,
         reference,
         updated_at: new Date().toISOString()
@@ -126,6 +129,12 @@ export default async function handler(req, res) {
     const paid = isConfirmedCharge(chargeResult, reference);
     if (paid && !(await markDraftAsPaid(reference))) {
       throw new Error("NetShop confirmed the payment, but the draft could not be updated.");
+    }
+    if (paid) {
+      await supabaseRequest(`drafts?reference=eq.${encodeURIComponent(reference)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ draft: draftRow, pin: pinHash, updated_at: new Date().toISOString() })
+      });
     }
 
     return res.status(200).json({ ok: true, paid, reference, charge: chargeResult, draft: paid ? draftRow : undefined, pinHash: paid ? pinHash : undefined });

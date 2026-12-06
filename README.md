@@ -1,35 +1,21 @@
 # Couples & Friends Keepsake App
 
-## Local draft behavior
+## Trial and paid access
 
-- The app stores draft text, photos, settings, and publish choices in `localStorage` under `draft_page`.
-- Photos are compressed and previewed as Base64 data URLs.
-- No login or payment is required to edit or preview the draft.
-- Print / PDF is enabled after payment or after a published shared keepsake loads; PIN-protected links enable it only after the PIN is accepted. The editable start-date picker is omitted from print output.
+- A fresh visit shows only the demo template, with no saved personal data. Trial edits and compressed photos are temporary and are not written to browser storage or the database.
+- Paid keepsakes require login with the keepsake slug and the M-Pesa number used for payment. The server returns content only after confirming the payment and matching that number.
+- Paid login is session-only. Refreshing or reopening the site requires logging in again; the toolbar provides logout and appears again when scrolling back to the top.
+- Printing is enabled only for the currently logged-in paid session. Sharing a keepsake URL does not grant access; recipients must pass the same paid login check.
+- Browser-based controls cannot prevent screenshots or copying content that is already visible to an authorized user.
 
-## NetShop publishing
+## Payment and persistence
 
-- The publish action opens `https://www.netshop.co.mz/p/y4w6982p`.
-- The client listens for `?payment=success` and then stores a published copy under `published_page` and sets `isPaid=true`.
-- The public share link is displayed as `?p=<slug>&protected=1` for this static implementation.
-
-## Automatic unlock
-
-The app polls `/api/verify-payment` after a charge is created. That endpoint checks NetShop's authenticated charge-status API and confirms the amount, currency, method, and reference before marking the matching draft as paid. The charge response and the manual recovery flow use the same checks; the webhook remains an additional confirmation path.
-
-NetShop's status endpoint is queried by the charge reference when a webhook is delayed or missed. It returns `paid: true` only after a matching 10 MZN M-Pesa charge is confirmed and the corresponding `drafts` row is updated.
-
-## Required secure backend
-
-A static site cannot verify payment securely or publish a real `/<slug>` route. Production publishing requires a backend endpoint that:
-
-1. Receives NetShop payment/webhook confirmation.
-2. Verifies the transaction and amount (10 MZN).
-3. Stores approved draft data in a database.
-4. Serves `/p/<slug>` and enforces the optional PIN server-side.
-5. Returns the approved draft only after payment verification.
-
-The NetShop API or webhook fields must be supplied by the merchant/provider integration documentation. Secret keys must stay server-side and never be placed in this JavaScript file.
+- The publish flow creates a 10 MZN M-Pesa charge through `/api/create-charge`.
+- Before payment, the database stores only the keepsake slug, payment reference, and payer number; draft content and PIN hashes are not stored.
+- `/api/verify-payment` checks NetShop's authenticated charge-status API. After confirmation, `/api/save-paid-draft` persists the draft only when the matching database record is paid and the M-Pesa number matches.
+- `/api/recover-payment` is the login check and returns the paid draft only for the matching slug and M-Pesa number.
+- If payment completes while the page is open, keep it open until the save finishes. Trial content is deliberately not persisted, so closing the page before payment confirmation loses those edits.
+- The signed NetShop webhook is an additional payment confirmation path. Secret keys must remain server-side.
 
 ## Vercel environment variables
 
@@ -45,13 +31,7 @@ Set the NetShop webhook URL to `/api/netshop-webhook` on the deployed domain.
 
 ## Supabase setup
 
-1. Create the `drafts` table using [supabase-setup.sql](supabase-setup.sql).
-2. Paste the public project URL and anon/publishable key into [supabase-config.js](supabase-config.js).
-3. Create a public bucket named `keepsakes`, or let the SQL setup create it.
-4. Keep the service-role key out of every browser file.
-5. Draft and publish writes must use secure server endpoints, not direct public table policies.
-6. Issue Supabase signed upload URLs from the backend and restrict uploaded file types and size server-side.
-
-## Picture storage
-
-Memory photos are stored in the Supabase Storage bucket `keepsakes`, under `drafts/<unique-name>`. The public URL is saved in the keepsake draft, and paid drafts remain accessible through the server-side slug lookup. For stronger production security, replace direct anonymous uploads with signed upload URLs issued by the backend.
+1. Apply [supabase-setup.sql](supabase-setup.sql) to enable row-level security and remove public draft/image reads.
+2. The browser does not read or write Supabase directly; all paid draft access uses server endpoints and the service-role key.
+3. Keep the service-role key out of every browser file.
+4. Existing deployments must re-apply the SQL so any former public read policies and public bucket access are removed.

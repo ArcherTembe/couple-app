@@ -43,5 +43,12 @@ export default async function handler(req, res) {
     }
   }
 
-  return res.status(200).json({ paid, reference: paid ? row.reference : null, draft: paid ? row.draft : null, pinHash: paid ? row.pin : null });
+  const savedDraft = row?.draft && Object.keys(row.draft).length ? row.draft : null;
+  return res.status(200).json({
+    paid,
+    reference: paid ? row.reference : null,
+    draft: paid ? savedDraft : null,
+    pinHash: paid ? row.pin : null,
+    error: paid && !savedDraft ? "Payment is confirmed, but the keepsake has not finished saving yet." : undefined
+  });
 }

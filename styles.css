@@ -2252,6 +2252,26 @@ footer {
     backdrop-filter: blur(16px);
 }
 
+body.paid-session .editor-toolbar {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 14px);
+    transition: opacity .2s ease, transform .2s ease;
+}
+
+body.paid-session.toolbar-visible .editor-toolbar {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, 0);
+}
+
+body.trial-mode .hero-date,
+body.trial-mode .counter-section,
+body.trial-mode .timeline-date,
+body.trial-mode .memory-date {
+    display: none;
+}
+
 .language-switch {
     display: flex;
     align-items: center;
@@ -2543,6 +2563,13 @@ footer {
 .payment-note {
     margin-top: 14px;
     line-height: 1.5;
+}
+
+.login-error {
+    min-height: 18px;
+    margin-top: 10px;
+    color: #a13e3e;
+    font-size: 12px;
 }
 
 .publish-success {

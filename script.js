@@ -1,7 +1,4 @@
 const NETSHOP_URL = "https://www.netshop.co.mz/p/y4w6982p";
-const DRAFT_KEY = "draft_page";
-const PAID_KEY = "isPaid";
-const PUBLISHED_KEY = "published_page";
 const PENDING_STARTED_KEY = "pendingPaymentStartedAt";
 const FAVORITE_PHOTO_CARD_INDEXES = [1, 2, 4, 5];
 const floatingNoteDefaults = {
@@ -41,14 +38,20 @@ const friendDefaults = {
   memories: []
 };
 
-let state = loadDraft();
+function blankDraft(mode = "partner") {
+  const defaults = mode === "friend" ? friendDefaults : partnerDefaults;
+  return { ...defaults, memories: [] };
+}
+
+let state = blankDraft();
 let previewMode = false;
 let paymentVerificationRunning = false;
-let publishedLinkPrintAccess = false;
+let paidSession = false;
+let paidPhone = "";
 
 const translations = {
   en: {
-    partner: "Partner", friend: "Best Friend", preview: "Preview Mode", publish: "Log in",
+    partner: "Partner", friend: "Best Friend", preview: "Preview Mode", publish: "Log in", logout: "Log out",
     openingSmall: "A place for your moments", openingTitle: "Welcome to Nossa Vez.", openingSubtitle: "A collection of little moments.", openingButton: "OPEN",
     memories: "Memories", timeline: "Timeline", favorites: "Favorites", letter: "Letter",
     heroLabel: "Our story", heroDescription: "A quiet little corner of the internet where our favorite days, places, photographs and memories get to stay.",
@@ -59,16 +62,18 @@ const translations = {
     timelineIntro: "Every relationship has moments that quietly change everything. This is where yours live.", littleThings: "The little things", ourFavorites: "Our favorites.",
     forYou: "For you", oneMore: "One more thing.", footer: "made for two.", songPlaceholder: "Spotify or YouTube link", placePlaceholder: "Place name or Google Maps link",
     reminder: "Anniversary / friendship reminder", reminderEmail1: "First email address", reminderEmail2: "Second email address",
-    slug: "Custom URL slug", pin: "Optional 4-digit PIN", publishTitle: "Publish your keepsake", publishHeading: "Publish & Share",
+    slug: "Custom URL slug", publishTitle: "Publish your keepsake", publishHeading: "Publish & Share",
     oneTime: "One-time publishing", pay: "Pay with M-Pesa", verify: "I have paid - verify unlock", paymentNote: "Payment is confirmed securely before publishing. Never share PIN or payment credentials.",
-    privateKeepsake: "Private keepsake", enterPin: "Enter 4-digit PIN", openKeepsake: "Open keepsake", incorrectPin: "Incorrect PIN",
+    privateKeepsake: "Private keepsake",
     previewSite: "Preview the site", previewSiteNote: "Look around the sample without opening this private keepsake.", exitPreview: "Exit preview",
     print: "Download / Print Keepsake PDF", printShort: "Print / PDF", addPhoto: "Add photo", changePhoto: "Change photo",
     photoAdded: "Photo added.", photoUploadFallback: "Image storage is unavailable; using a compressed local image.",
-    photoFailed: "Could not add this picture.", published: "Published"
+    photoFailed: "Could not add this picture.", published: "Published", loginTitle: "Log in to your keepsake", loginButton: "Log in",
+    loginNote: "Use the keepsake address and M-Pesa number used for payment.", createKeepsake: "New here? Create and pay for a keepsake",
+    loginFailed: "We couldn't find a confirmed payment for those details."
   },
   pt: {
-    partner: "Parceiro", friend: "Melhor amigo", preview: "Modo prévia", publish: "Iniciar sessão",
+    partner: "Parceiro", friend: "Melhor amigo", preview: "Modo prévia", publish: "Iniciar sessão", logout: "Terminar sessão",
     openingSmall: "Um lugar para os seus momentos", openingTitle: "Bem-vindos à Nossa Vez.", openingSubtitle: "Uma coleção de pequenos momentos.", openingButton: "ABRIR",
     memories: "Memórias", timeline: "Linha do tempo", favorites: "Favoritos", letter: "Carta",
     heroLabel: "A nossa história", heroDescription: "Um pequeno cantinho da internet onde os nossos dias, lugares, fotografias e memórias favoritos ficam guardados.",
@@ -79,47 +84,30 @@ const translations = {
     timelineIntro: "Toda relação tem momentos que mudam tudo. É aqui que os seus ficam.", littleThings: "As pequenas coisas", ourFavorites: "Os nossos favoritos.",
     forYou: "Para ti", oneMore: "Mais uma coisa.", footer: "feito para dois.", songPlaceholder: "Link do Spotify ou YouTube", placePlaceholder: "Nome do lugar ou link do Google Maps",
     reminder: "Lembrete de aniversário / amizade", reminderEmail1: "Primeiro endereço de email", reminderEmail2: "Segundo endereço de email",
-    slug: "Endereço personalizado", pin: "PIN opcional de 4 dígitos", publishTitle: "Publique a sua recordação", publishHeading: "Publicar e Partilhar",
+    slug: "Endereço personalizado", publishTitle: "Publique a sua recordação", publishHeading: "Publicar e Partilhar",
     oneTime: "Pagamento único", pay: "Pagar com M-Pesa", verify: "Já paguei - verificar desbloqueio", paymentNote: "O pagamento só é confirmado com segurança antes da publicação. Nunca partilhe PIN ou dados de pagamento.",
-    privateKeepsake: "Recordação privada", enterPin: "Introduza o PIN de 4 dígitos", openKeepsake: "Abrir recordação", incorrectPin: "PIN incorreto",
+    privateKeepsake: "Recordação privada",
     previewSite: "Pré-visualizar o site", previewSiteNote: "Veja o exemplo sem abrir esta recordação privada.", exitPreview: "Sair da prévia",
     print: "Descarregar / Imprimir recordação em PDF", printShort: "Imprimir / PDF", addPhoto: "Adicionar foto", changePhoto: "Alterar foto",
     photoAdded: "Foto adicionada.", photoUploadFallback: "O armazenamento de imagens está indisponível; será usada uma imagem comprimida local.",
-    photoFailed: "Não foi possível adicionar esta imagem.", published: "Publicado"
+    photoFailed: "Não foi possível adicionar esta imagem.", published: "Publicado", loginTitle: "Inicie sessão na sua recordação", loginButton: "Iniciar sessão",
+    loginNote: "Use o endereço da recordação e o número M-Pesa usado no pagamento.", createKeepsake: "Novo por aqui? Crie e pague uma recordação",
+    loginFailed: "Não encontrámos um pagamento confirmado para estes dados."
   }
 };
 
 if (!state.language) state.language = "en";
 
-function loadDraft() {
-  const stored = localStorage.getItem(DRAFT_KEY);
-  if (stored) {
-    try { return { ...partnerDefaults, ...JSON.parse(stored) }; }
-    catch (_) {}
-  }
-
-  try {
-    const legacy = JSON.parse(localStorage.getItem("couple_memories_v3") || "[]");
-    if (Array.isArray(legacy)) partnerDefaults.memories = legacy;
-  } catch (_) {}
-
-  return { ...partnerDefaults };
-}
-
 function saveDraft() {
-  try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(state));
-  } catch (_) {
-    showToast(state.language === "pt" ? "Armazenamento cheio. Tente fotografias menores." : "Storage is full. Try smaller photos.");
-  }
+  if (!paidSession) return;
 
-  if (window.KeepsakeSupabase?.configured) {
-    clearTimeout(saveDraft.supabaseTimer);
-    saveDraft.supabaseTimer = setTimeout(async () => {
-      try { await window.KeepsakeSupabase.saveDraft(state); }
-      catch (error) { console.warn("Supabase draft save failed:", error); }
-    }, 800);
-  }
+  clearTimeout(saveDraft.serverTimer);
+  saveDraft.serverTimer = setTimeout(() => {
+    persistPaidDraft(state, paidPhone).catch((error) => {
+      console.warn("Could not save paid keepsake:", error);
+      showToast(error.message || "Could not save your keepsake.");
+    });
+  }, 800);
 }
 
 function setLanguage(language) {
@@ -322,7 +310,7 @@ function applyLanguage() {
   if (modePartner) modePartner.textContent = text.partner;
   if (modeFriend) modeFriend.textContent = text.friend;
   if (previewToggle) previewToggle.textContent = previewMode ? text.exitPreview : text.preview;
-  if (publishButton) publishButton.textContent = text.publish;
+  if (publishButton) publishButton.textContent = paidSession ? text.logout : text.publish;
 
   document.getElementById("langEn")?.classList.toggle("active", language === "en");
   document.getElementById("langPt")?.classList.toggle("active", language === "pt");
@@ -339,15 +327,19 @@ function applyLanguage() {
 }
 
 function isPaid() {
-  return localStorage.getItem(PAID_KEY) === "true";
+  return paidSession;
 }
 
 function setPaid(value) {
-  localStorage.setItem(PAID_KEY, value ? "true" : "false");
+  paidSession = value;
+  document.body.classList.toggle("paid-session", value);
+  document.body.classList.toggle("trial-mode", !value);
+  if (!value) document.body.classList.remove("toolbar-visible");
+  updateAccountButton();
 }
 
 function canPrintKeepsake() {
-  return isPaid() || publishedLinkPrintAccess;
+  return isPaid();
 }
 
 function updatePrintAccess() {
@@ -367,11 +359,12 @@ function printKeepsake() {
   window.print();
 }
 
-async function hashPin(pin) {
-  if (!/^\d{4}$/.test(pin)) return "";
-  const bytes = new TextEncoder().encode(`keepsake-pin:${pin}`);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+function updateAccountButton() {
+  const button = document.getElementById("publishButton");
+  if (!button) return;
+  const text = translations[state.language === "pt" ? "pt" : "en"];
+  button.textContent = paidSession ? text.logout : text.publish;
+  button.setAttribute("aria-label", button.textContent);
 }
 
 function formattedDate(dateString) {
@@ -396,6 +389,8 @@ function bindEditable(selector, key, options = {}) {
   } else if (stored !== undefined) {
     element.innerHTML = stored;
   }
+  element.dataset.draftKey = key;
+  if (options.useHtml) element.dataset.draftHtml = "true";
 
   element.addEventListener("input", () => {
     state[key] = options.useHtml ? element.innerHTML : element.textContent.trim();
@@ -409,6 +404,7 @@ function bindTimeline() {
       const key = `timeline_${index}_${part}`;
       element.contentEditable = "true";
       element.classList.add("editable");
+      element.dataset.draftKey = key;
       if (state[key] !== undefined) element.textContent = state[key];
       element.addEventListener("input", () => {
         state[key] = element.textContent.trim();
@@ -429,6 +425,7 @@ function bindFavorites() {
       const key = `favorite_${index}_${part}`;
       element.contentEditable = "true";
       element.classList.add("editable");
+      element.dataset.draftKey = key;
       if (state[key] !== undefined) element.textContent = state[key];
       element.addEventListener("input", () => {
         state[key] = element.textContent.trim();
@@ -663,7 +660,7 @@ function createEditorChrome() {
       <button id="modeFriend" type="button">Best Friend</button>
     </div>
     <label class="preview-toggle"><input id="previewToggle" type="checkbox"> <span>Preview Mode</span></label>
-    <button id="publishButton" class="publish-button" type="button">Publish &amp; Share (10 MZN)</button>
+    <button id="publishButton" class="publish-button" type="button">Log in</button>
   `;
   document.body.appendChild(toolbar);
 
@@ -672,7 +669,10 @@ function createEditorChrome() {
   document.getElementById("modePartner").addEventListener("click", () => switchMode("partner"));
   document.getElementById("modeFriend").addEventListener("click", () => switchMode("friend"));
   document.getElementById("previewToggle").addEventListener("change", (event) => setPreviewMode(event.target.checked));
-  document.getElementById("publishButton").addEventListener("click", openCheckout);
+  document.getElementById("publishButton").addEventListener("click", () => {
+    if (paidSession) logout();
+    else openLogin();
+  });
 
   const heroVisual = document.querySelector(".hero-visual");
   if (heroVisual) {
@@ -684,8 +684,7 @@ function createEditorChrome() {
       const file = event.target.files[0];
       if (!file) return;
       try {
-        const uploaded = await window.KeepsakeSupabase?.uploadImage(file).catch(() => null);
-        const image = uploaded || await compressImage(file);
+        const image = await compressImage(file);
         state.memories.unshift({ image, caption: "", date: new Date().toISOString().slice(0, 10) });
         saveDraft();
         renderGallery();
@@ -714,6 +713,131 @@ function setPreviewMode(enabled) {
     : (enabled ? "Preview mode on" : "Editing mode on"));
 }
 
+function openLogin() {
+    const existing = document.getElementById("loginModal");
+    if (existing) existing.remove();
+
+    const text = translations[state.language === "pt" ? "pt" : "en"];
+    const slugFromLink = new URLSearchParams(location.search).get("p") || "";
+    const modal = document.createElement("div");
+    modal.id = "loginModal";
+    modal.className = "checkout-modal active";
+    modal.innerHTML = `
+      <div class="checkout-panel" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+        <button class="checkout-close" type="button" aria-label="Close">×</button>
+        <div class="eyebrow">${text.privateKeepsake}</div>
+        <h2 id="loginTitle">${text.loginTitle}</h2>
+        <label>${text.slug}<input id="loginSlug" value="${escapeHtml(slugFromLink)}" maxlength="48" autocomplete="username"></label>
+        <label>${state.language === "pt" ? "Número M-Pesa" : "M-Pesa phone number"}<input id="loginPhone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel"></label>
+        <button id="loginSubmit" class="netshop-button" type="button">${text.loginButton}</button>
+        <button id="newKeepsakeButton" class="check-payment-button" type="button">${text.createKeepsake}</button>
+        <p class="payment-note">${text.loginNote}</p>
+        <p id="loginError" class="login-error" role="status"></p>
+      </div>`;
+    document.body.appendChild(modal);
+    modal.querySelector(".checkout-close").addEventListener("click", () => modal.remove());
+    modal.querySelector("#newKeepsakeButton").addEventListener("click", () => {
+      modal.remove();
+      openCheckout();
+    });
+    modal.querySelector("#loginSubmit").addEventListener("click", async () => {
+      const slug = normalizeSlug(modal.querySelector("#loginSlug").value);
+      const phone = modal.querySelector("#loginPhone").value.trim();
+      const submit = modal.querySelector("#loginSubmit");
+      const errorMessage = modal.querySelector("#loginError");
+      if (!slug || !phone) {
+        errorMessage.textContent = text.loginFailed;
+        return;
+      }
+
+      submit.disabled = true;
+      errorMessage.textContent = "";
+      try {
+        const response = await fetch("/api/recover-payment", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slug, phone })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || `Login failed (${response.status}).`);
+        if (!result.paid || !result.draft) {
+          errorMessage.textContent = result.error || text.loginFailed;
+          return;
+        }
+
+        paidPhone = phone;
+        state = { ...blankDraft(), ...result.draft, slug };
+        setPaid(true);
+        modal.remove();
+        setPreviewMode(false);
+        renderDraftState();
+        showToast(state.language === "pt" ? "Sessão iniciada." : "Logged in.");
+      } catch (error) {
+        console.warn("Keepsake login failed:", error);
+        errorMessage.textContent = error.message || text.loginFailed;
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  }
+
+  async function persistPaidDraft(draft, phone) {
+    if (!phone || !draft.slug) throw new Error("Log in with the payment phone number before saving.");
+    const response = await fetch("/api/save-paid-draft", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug: draft.slug, phone, draft })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) {
+      throw new Error(result.error || `Keepsake save failed (${response.status}).`);
+    }
+    return true;
+  }
+
+  function logout() {
+    paidPhone = "";
+    clearTimeout(saveDraft.serverTimer);
+    localStorage.removeItem("draft_page");
+    localStorage.removeItem("published_page");
+    setPaid(false);
+    window.location.reload();
+  }
+
+  function renderDraftState() {
+    applyDefaultsForMode();
+    document.querySelectorAll("[data-draft-key]").forEach((element) => {
+      const key = element.dataset.draftKey;
+      if (state[key] === undefined) return;
+      if (element.dataset.draftHtml === "true") element.innerHTML = state[key];
+      else element.textContent = state[key];
+    });
+    const dateText = document.querySelector(".hero-date span:last-child");
+    if (dateText) dateText.textContent = formattedDate(state.startDate);
+    const dateInput = document.getElementById("relationshipDateInput");
+    if (dateInput) dateInput.value = state.startDate || "2025-01-01";
+    const floatingNote = document.querySelector(".floating-note");
+    if (floatingNote) floatingNote.textContent = state.floatingNote || floatingNoteDefaults[state.language === "pt" ? "pt" : "en"];
+    const songLink = document.getElementById("songLink");
+    if (songLink) songLink.value = state.songLink || "";
+    const placeInput = document.getElementById("placeInput");
+    if (placeInput) placeInput.value = state.placeLink || "";
+    const reminderToggle = document.getElementById("reminderToggle");
+    if (reminderToggle) reminderToggle.checked = !!state.reminderEnabled;
+    ["reminderEmail1", "reminderEmail2"].forEach((id) => {
+      const input = document.getElementById(id);
+      if (input) input.value = state[id] || "";
+    });
+    applyLanguage();
+    updateModeToggle();
+    updatePrintAccess();
+    updateCounter();
+    renderGallery();
+    renderFavoritePhotos();
+    renderSongEmbed();
+    renderPlacePreview();
+}
+
 function openCheckout() {
   const existing = document.getElementById("checkoutModal");
   if (existing) existing.remove();
@@ -728,7 +852,6 @@ function openCheckout() {
       <h2 id="checkoutTitle">${state.language === "pt" ? "Publicar e Partilhar" : "Publish &amp; Share"}</h2>
       <label>${state.language === "pt" ? "Endereço personalizado" : "Custom URL slug"}<input id="slugInput" value="${escapeHtml(state.slug || "")}" placeholder="ana-and-joao" maxlength="48"></label>
       <label>${state.language === "pt" ? "Número M-Pesa" : "M-Pesa phone number"}<input id="phoneInput" type="tel" inputmode="tel" maxlength="16" placeholder="84 123 4567"></label>
-      <label>${state.language === "pt" ? "PIN opcional de 4 dígitos" : "Optional 4-digit PIN"}<input id="pinInput" value="" inputmode="numeric" maxlength="4" pattern="\\d{4}" placeholder="1234"></label>
       <div class="checkout-price"><strong>10 MZN</strong><span>${state.language === "pt" ? "Pagamento único" : "One-time publishing"}</span></div>
       <div id="checkoutProcessing" class="checkout-processing" hidden><span class="checkout-spinner"></span><div><strong>${state.language === "pt" ? "Aguarde um momento" : "Please wait"}</strong><small>${state.language === "pt" ? "Processando o pedido via M-Pesa..." : "Processing your M-Pesa payment request..."}</small></div></div>
       <button id="netshopButton" class="netshop-button" type="button">${state.language === "pt" ? "Pagar com M-Pesa" : "Pay with M-Pesa"}</button>
@@ -745,8 +868,6 @@ function openCheckout() {
     const button = event.currentTarget;
     const phone = document.getElementById("phoneInput").value.trim();
     const slug = normalizeSlug(document.getElementById("slugInput").value);
-    const pin = document.getElementById("pinInput").value.replace(/\D/g, "").slice(0, 4);
-
     if (!slug) {
       showToast(state.language === "pt" ? "Escolha um endereço personalizado." : "Choose a custom URL slug.");
       document.getElementById("slugInput").focus();
@@ -760,16 +881,8 @@ function openCheckout() {
       return;
     }
 
-    if (pin && !/^\d{4}$/.test(pin)) {
-      showToast(state.language === "pt" ? "O PIN deve ter 4 dígitos." : "PIN must contain 4 digits.");
-      document.getElementById("pinInput").focus();
-      return;
-    }
-
     state.slug = slug;
-    state.pin = "";
-    state.pinHash = pin ? await hashPin(pin) : "";
-    saveDraft();
+    paidPhone = phone;
 
     button.disabled = true;
     button.textContent = state.language === "pt" ? "A iniciar M-Pesa..." : "Starting M-Pesa...";
@@ -780,7 +893,7 @@ function openCheckout() {
       const response = await fetch("/api/create-charge", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug, phone, draft: state, pin })
+        body: JSON.stringify({ slug, phone, draft: state })
       });
       const responseText = await response.text();
       let result = {};
@@ -797,9 +910,8 @@ function openCheckout() {
       }
 
       if (result.paid) {
-        state = { ...state, ...(result.draft || {}), slug, pinHash: result.pinHash || state.pinHash || "" };
-        saveDraft();
-        unlockAfterPayment();
+        state = { ...state, ...(result.draft || {}), slug };
+        await unlockAfterPayment();
         return;
       }
 
@@ -807,8 +919,6 @@ function openCheckout() {
       state.pendingPaymentStartedAt = Date.now();
       localStorage.setItem("pendingPaymentReference", result.reference);
       localStorage.setItem(PENDING_STARTED_KEY, String(Date.now()));
-      saveDraft();
-
       startAutomaticPaymentVerification(result.reference);
       modal.remove();
     } catch (error) {
@@ -839,9 +949,9 @@ function openCheckout() {
       const result = await response.json();
 
       if (result.paid) {
-        state = { ...state, ...(result.draft || {}), slug, pinHash: result.pinHash || state.pinHash || "" };
-        saveDraft();
-        unlockAfterPayment();
+        state = { ...state, ...(result.draft || {}), slug };
+        paidPhone = phone;
+        await unlockAfterPayment();
       } else {
         showPaymentStatus("pending");
         showToast(state.language === "pt" ? "Pagamento ainda não confirmado para este número." : "Payment is not confirmed for this number yet.");
@@ -964,6 +1074,7 @@ function bindFloatingNote() {
   note.contentEditable = "true";
   note.spellcheck = true;
   note.classList.add("editable");
+  note.dataset.draftKey = "floatingNote";
   if (state.floatingNote !== undefined) note.textContent = state.floatingNote;
   note.addEventListener("input", () => {
     state.floatingNote = note.textContent.trim();
@@ -971,7 +1082,18 @@ function bindFloatingNote() {
   });
 }
 
-function unlockAfterPayment() {
+async function unlockAfterPayment() {
+  state.slug = normalizeSlug(state.slug);
+  if (!state.slug) state.slug = `keepsake-${Date.now().toString(36)}`;
+  try {
+    await persistPaidDraft(state, paidPhone);
+  } catch (error) {
+    console.error("Payment was confirmed but the keepsake could not be saved:", error);
+    hidePaymentStatus();
+    showToast(error.message || "Payment confirmed, but the keepsake could not be saved.");
+    return;
+  }
+
   hidePaymentStatus();
   setPaid(true);
   updatePrintAccess();
@@ -979,15 +1101,6 @@ function unlockAfterPayment() {
   localStorage.removeItem(PENDING_STARTED_KEY);
   state.pendingPaymentReference = null;
   state.pendingPaymentStartedAt = null;
-  state.slug = normalizeSlug(state.slug);
-  if (!state.slug) state.slug = `keepsake-${Date.now().toString(36)}`;
-  state.pin = "";
-  state.pinHash = String(state.pinHash || "");
-  saveDraft();
-  localStorage.setItem(PUBLISHED_KEY, JSON.stringify(state));
-  if (window.KeepsakeSupabase?.configured) {
-    window.KeepsakeSupabase.saveDraft(state).catch((error) => console.warn("Could not publish draft to Supabase:", error));
-  }
   showPublishSuccess();
 }
 
@@ -995,7 +1108,7 @@ function showPublishSuccess() {
   const modal = document.getElementById("checkoutModal");
   if (modal) modal.remove();
 
-  const shareUrl = `${location.origin}${location.pathname}?p=${encodeURIComponent(state.slug)}${state.pinHash ? "&protected=1" : ""}`;
+  const shareUrl = `${location.origin}${location.pathname}?p=${encodeURIComponent(state.slug)}`;
   const panel = document.createElement("div");
   panel.className = "publish-success";
   panel.innerHTML = `
@@ -1034,7 +1147,7 @@ function showPaymentStatus(status) {
     error: state.language === "pt" ? "Não foi possível confirmar agora" : "Could not confirm payment yet"
   };
 
-  panel.innerHTML = `<span class="payment-status-dot"></span><div><strong>${copy[status]}</strong><small>${state.language === "pt" ? "Pode fechar esta página; a confirmação continua ligada à referência." : "You can close this page; confirmation stays linked to its reference."}</small></div>`;
+  panel.innerHTML = `<span class="payment-status-dot"></span><div><strong>${copy[status]}</strong><small>${state.language === "pt" ? "Mantenha esta página aberta até a recordação paga ser guardada." : "Keep this page open until your paid keepsake has been saved."}</small></div>`;
   panel.dataset.status = status;
 }
 
@@ -1053,7 +1166,7 @@ function startAutomaticPaymentVerification(reference) {
   showPaymentStatus("checking");
   window.NetShopPayments.pollUntilPaid(
     reference,
-    () => unlockAfterPayment(),
+    async () => unlockAfterPayment(),
     (message) => {
       if (message !== "Checking payment...") showPaymentStatus("pending");
     }
@@ -1070,60 +1183,6 @@ function checkPaymentCallback() {
     startAutomaticPaymentVerification(reference);
   }
 
-  if (params.get("p")) {
-    loadPublishedKeepsake(params.get("p"));
-  }
-}
-
-async function loadPublishedKeepsake(slug) {
-  if (!window.KeepsakeSupabase?.configured) return;
-
-  try {
-    const published = await window.KeepsakeSupabase.loadPublished(slug);
-    if (!published) return;
-
-    const showPublishedDraft = () => {
-      state = { ...state, ...published.draft };
-      publishedLinkPrintAccess = true;
-      updatePrintAccess();
-      saveDraft();
-      applyDefaultsForMode();
-      applyLanguage();
-      renderGallery();
-      renderFavoritePhotos();
-    };
-
-    if (published.pinHash) {
-      showPinLock(published.pinHash, showPublishedDraft);
-    } else {
-      showPublishedDraft();
-    }
-  } catch (error) {
-    console.warn("Could not load published keepsake:", error);
-  }
-}
-
-function showPinLock(pinHash, onUnlock) {
-  const lock = document.createElement("div");
-  lock.className = "pin-lock";
-  const text = translations[state.language === "pt" ? "pt" : "en"];
-  lock.innerHTML = `<div class="pin-panel"><div class="eyebrow">${text.privateKeepsake}</div><h2>${text.enterPin}</h2><input id="pinUnlock" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><button id="pinUnlockButton" type="button">${text.openKeepsake}</button><p id="pinError"></p><p class="pin-preview-note">${text.previewSiteNote}</p><button id="pinPreviewButton" class="pin-preview-button" type="button">${text.previewSite}</button></div>`;
-  document.body.appendChild(lock);
-  document.getElementById("pinPreviewButton").addEventListener("click", () => {
-    lock.remove();
-    setPreviewMode(true);
-  });
-  document.getElementById("pinUnlockButton").addEventListener("click", async () => {
-    const pin = document.getElementById("pinUnlock").value;
-    const enteredHash = await hashPin(pin);
-    if (enteredHash && enteredHash === pinHash) {
-      lock.remove();
-      onUnlock();
-      setPreviewMode(true);
-    } else {
-      document.getElementById("pinError").textContent = state.language === "pt" ? "PIN incorreto" : "Incorrect PIN";
-    }
-  });
 }
 
 function setupFavoritesControls() {
@@ -1209,22 +1268,13 @@ function setupFavoritePhotoControls() {
       }
 
       let image = null;
-      let uploadFailed = false;
       try {
-        if (window.KeepsakeSupabase?.configured) {
-          try {
-            image = await window.KeepsakeSupabase.uploadImage(file);
-          } catch (error) {
-            uploadFailed = true;
-            console.warn("Could not upload favorite photo:", error);
-          }
-        }
         image = image || await compressImage(file, 1000, 0.78);
         state[`favorite_${index}_image`] = image;
         saveDraft();
         renderFavoritePhotos();
         const copy = state.language === "pt" ? translations.pt : translations.en;
-        showToast(uploadFailed ? copy.photoUploadFallback : copy.photoAdded);
+        showToast(copy.photoAdded);
       } catch (error) {
         console.warn("Could not process favorite photo:", error);
         const copy = state.language === "pt" ? translations.pt : translations.en;
@@ -1330,6 +1380,11 @@ function openSite() {
 window.openSite = openSite;
 
 function init() {
+  localStorage.removeItem("draft_page");
+  localStorage.removeItem("published_page");
+  localStorage.removeItem("isPaid");
+  localStorage.removeItem("couple_memories_v3");
+  setPaid(false);
   applyDefaultsForMode();
   bindCoreEditableElements();
   bindFloatingNote();
@@ -1343,11 +1398,24 @@ function init() {
   applyLanguage();
   updatePrintAccess();
   document.getElementById("printKeepsakeButton").addEventListener("click", printKeepsake);
+  updateAccountButton();
+  let previousScrollY = window.scrollY;
+  window.addEventListener("scroll", () => {
+    const currentScrollY = window.scrollY;
+    if (paidSession) {
+      if (currentScrollY < previousScrollY && currentScrollY <= 80) {
+        document.body.classList.add("toolbar-visible");
+      } else if (currentScrollY > 80 || currentScrollY >= previousScrollY) {
+        document.body.classList.remove("toolbar-visible");
+      }
+    }
+    previousScrollY = currentScrollY;
+  }, { passive: true });
   updateCounter();
   setInterval(updateCounter, 1000);
   checkPaymentCallback();
 
-  const pendingReference = state.pendingPaymentReference || localStorage.getItem("pendingPaymentReference") || null;
+  const pendingReference = localStorage.getItem("pendingPaymentReference") || null;
   const callbackReference = new URLSearchParams(location.search).get("reference")
     || new URLSearchParams(location.search).get("tx_ref")
     || new URLSearchParams(location.search).get("payment_id");
@@ -1355,16 +1423,12 @@ function init() {
   if (callbackReference && !isPaid()) {
     startAutomaticPaymentVerification(callbackReference);
   } else if (pendingReference && !isPaid()) {
-    const startedAt = Number(localStorage.getItem(PENDING_STARTED_KEY) || state.pendingPaymentStartedAt || 0);
+    const startedAt = Number(localStorage.getItem(PENDING_STARTED_KEY) || 0);
     const isRecent = startedAt > 0 && Date.now() - startedAt < 6 * 60 * 60 * 1000;
-    if (isRecent) {
-      startAutomaticPaymentVerification(pendingReference);
-    } else {
+    if (isRecent) startAutomaticPaymentVerification(pendingReference);
+    else {
       localStorage.removeItem("pendingPaymentReference");
       localStorage.removeItem(PENDING_STARTED_KEY);
-      state.pendingPaymentReference = null;
-      state.pendingPaymentStartedAt = null;
-      saveDraft();
     }
   }
 
@@ -1382,8 +1446,7 @@ function setupExistingUploads() {
     for (const file of files) {
       if (!file.type.startsWith("image/")) continue;
       try {
-        const uploaded = await window.KeepsakeSupabase?.uploadImage(file).catch(() => null);
-        const image = uploaded || await compressImage(file);
+        const image = await compressImage(file);
         state.memories.push({ image, caption: "", date: new Date().toISOString().slice(0, 10) });
         saveDraft();
       } catch (_) { showToast("Could not process an image."); }

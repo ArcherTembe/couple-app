@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { isConfirmedCharge, markDraftAsPaid } from "./payment-utils.js";
 
 export const config = { api: { bodyParser: false } };
 
@@ -43,24 +44,18 @@ export default async function handler(req, res) {
 
   const reference = charge.reference || payload.reference || payload.data?.reference;
   if (!reference) return res.status(400).json({ error: "Missing charge reference" });
+  if (!isConfirmedCharge({ ...charge, reference: charge.reference || reference }, reference)) {
+    return res.status(400).json({ error: "Charge does not match the keepsake payment requirements" });
+  }
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!supabaseUrl || !serviceRoleKey) return res.status(500).json({ error: "Supabase is not configured" });
 
-  const response = await fetch(`${supabaseUrl}/rest/v1/drafts?reference=eq.${encodeURIComponent(reference)}`, {
-    method: "PATCH",
-    headers: {
-      apikey: serviceRoleKey,
-      Authorization: `Bearer ${serviceRoleKey}`,
-      "Content-Type": "application/json",
-      Prefer: "return=minimal"
-    },
-    body: JSON.stringify({ is_paid: true, updated_at: new Date().toISOString() })
-  });
-
-  if (!response.ok) {
-    return res.status(502).json({ error: `Supabase update failed (${response.status})` });
+  try {
+    if (!(await markDraftAsPaid(reference))) return res.status(404).json({ error: "Payment reference was not found" });
+  } catch (error) {
+    return res.status(502).json({ error: error.message || "Supabase update failed" });
   }
 
   return res.status(200).json({ ok: true });
