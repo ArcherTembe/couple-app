@@ -676,7 +676,6 @@ function openCheckout() {
       <label>${state.language === "pt" ? "Endereço personalizado" : "Custom URL slug"}<input id="slugInput" value="${escapeHtml(state.slug || "")}" placeholder="ana-and-joao" maxlength="48"></label>
       <label>${state.language === "pt" ? "Número M-Pesa" : "M-Pesa phone number"}<input id="phoneInput" type="tel" inputmode="tel" maxlength="16" placeholder="84 123 4567"></label>
       <label>${state.language === "pt" ? "PIN opcional de 4 dígitos" : "Optional 4-digit PIN"}<input id="pinInput" value="" inputmode="numeric" maxlength="4" pattern="\\d{4}" placeholder="1234"></label>
-      <div class="payment-method"><span class="payment-method-mark">M</span><div><strong>${state.language === "pt" ? "Apenas M-Pesa" : "M-Pesa only"}</strong><small>${state.language === "pt" ? "Esta publicação aceita apenas M-Pesa em Moçambique." : "This publishing option accepts M-Pesa only in Mozambique."}</small></div></div>
       <div class="checkout-price"><strong>10 MZN</strong><span>${state.language === "pt" ? "Pagamento único" : "One-time publishing"}</span></div>
       <div id="checkoutProcessing" class="checkout-processing" hidden><span class="checkout-spinner"></span><div><strong>${state.language === "pt" ? "Aguarde um momento" : "Please wait"}</strong><small>${state.language === "pt" ? "Processando o pedido via M-Pesa..." : "Processing your M-Pesa payment request..."}</small></div></div>
       <button id="netshopButton" class="netshop-button" type="button">${state.language === "pt" ? "Pagar com M-Pesa" : "Pay with M-Pesa"}</button>
