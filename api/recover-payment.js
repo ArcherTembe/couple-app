@@ -15,7 +15,7 @@ export default async function handler(req, res) {
   const normalizedSlug = String(slug || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
   const msisdn = normalizeMsisdn(phone);
 
-  if (!normalizedSlug || !msisdn) return res.status(400).json({ paid: false, error: "Slug and valid M-Pesa number are required." });
+  if (!normalizedSlug || !msisdn) return res.status(400).json({ paid: false, error: "Page name and valid M-Pesa number are required." });
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

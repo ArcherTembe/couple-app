@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   const normalizedSlug = String(slug || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
   const msisdn = normalizeMsisdn(phone);
   if (!normalizedSlug || !msisdn || !draft || typeof draft !== "object" || Array.isArray(draft)) {
-    return res.status(400).json({ ok: false, error: "A valid slug, M-Pesa number, and keepsake are required." });
+    return res.status(400).json({ ok: false, error: "A valid page name, M-Pesa number, and keepsake are required." });
   }
 
   const supabaseUrl = process.env.SUPABASE_URL;

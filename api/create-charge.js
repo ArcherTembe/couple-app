@@ -44,7 +44,7 @@ export default async function handler(req, res) {
     const normalizedSlug = String(slug || "")
       .toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
 
-    if (!normalizedSlug) return res.status(400).json({ error: "A valid slug is required." });
+    if (!normalizedSlug) return res.status(400).json({ error: "A valid page name is required." });
 
     const msisdn = formatMsisdn(phone);
     const reference = `KS-${crypto.randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase()}`;

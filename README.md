@@ -3,7 +3,7 @@
 ## Trial and paid access
 
 - A fresh visit shows only the demo template, with no saved personal data. Trial edits and compressed photos are temporary and are not written to browser storage or the database.
-- Paid keepsakes require login with the keepsake slug and the M-Pesa number used for payment. The server returns content only after confirming the payment and matching that number.
+- Paid keepsakes require login with the page name and the M-Pesa number used for payment. The server returns content only after confirming the payment and matching that number.
 - Paid login is session-only. Refreshing or reopening the site requires logging in again; the toolbar provides logout and appears again when scrolling back to the top.
 - Printing is enabled only for the currently logged-in paid session. Sharing a keepsake URL does not grant access; recipients must pass the same paid login check.
 - Browser-based controls cannot prevent screenshots or copying content that is already visible to an authorized user.
@@ -11,9 +11,9 @@
 ## Payment and persistence
 
 - The publish flow creates a 10 MZN M-Pesa charge through `/api/create-charge`.
-- Before payment, the database stores only the keepsake slug, payment reference, and payer number; draft content and PIN hashes are not stored.
+- Before payment, the database stores only the page name, payment reference, and payer number; draft content and PIN hashes are not stored.
 - `/api/verify-payment` checks NetShop's authenticated charge-status API. After confirmation, `/api/save-paid-draft` persists the draft only when the matching database record is paid and the M-Pesa number matches.
-- `/api/recover-payment` is the login check and returns the paid draft only for the matching slug and M-Pesa number.
+- `/api/recover-payment` is the login check and returns the paid draft only for the matching page name and M-Pesa number.
 - If payment completes while the page is open, keep it open until the save finishes. Trial content is deliberately not persisted, so closing the page before payment confirmation loses those edits.
 - The signed NetShop webhook is an additional payment confirmation path. Secret keys must remain server-side.
 

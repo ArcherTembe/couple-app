@@ -498,7 +498,6 @@ function switchMode(mode) {
   applyDefaultsForMode();
   bindCoreEditableElements();
   updateModeToggle();
-  showToast(mode === "friend" ? "Friend mode enabled" : "Partner mode enabled");
 }
 
 function updateModeToggle() {
@@ -887,7 +886,7 @@ function openCheckout() {
     const phone = document.getElementById("phoneInput").value.trim();
     const slug = normalizeSlug(document.getElementById("slugInput").value);
     if (!slug) {
-      showToast(state.language === "pt" ? "Escolha um endereço personalizado." : "Choose a custom URL slug.");
+      showToast(state.language === "pt" ? "Escolha um nome para a sua página." : "Choose a name for your page.");
       document.getElementById("slugInput").focus();
       return;
     }

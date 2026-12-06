@@ -11,7 +11,7 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   const { reference, slug } = req.body || {};
-  if (!reference && !slug) return res.status(400).json({ error: "Reference or slug is required" });
+  if (!reference && !slug) return res.status(400).json({ error: "A payment reference or page name is required." });
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
