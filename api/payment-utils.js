@@ -1,6 +1,6 @@
 export function isConfirmedCharge(charge, reference) {
   return charge?.status === "paid"
-    && Number(charge.amount) === 10
+    && Number(charge.amount) === 200
     && String(charge.currency || "").toUpperCase() === "MZN"
     && (!charge.reference || charge.reference === reference)
     && (!charge.method || String(charge.method).toLowerCase() === "mpesa");

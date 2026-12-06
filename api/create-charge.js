@@ -100,7 +100,7 @@ export default async function handler(req, res) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        amount: 10,
+        amount: 200,
         currency: "MZN",
         method: "mpesa",
         msisdn,

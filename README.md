@@ -10,7 +10,7 @@
 
 ## Payment and persistence
 
-- The publish flow creates a 10 MZN M-Pesa charge through `/api/create-charge`.
+- The publish flow creates a 200 MZN M-Pesa charge through `/api/create-charge`.
 - Before payment, the database stores only the page name, payment reference, and payer number; draft content and PIN hashes are not stored.
 - `/api/verify-payment` checks NetShop's authenticated charge-status API. After confirmation, `/api/save-paid-draft` persists the draft only when the matching database record is paid and the M-Pesa number matches.
 - `/api/recover-payment` is the login check and returns the paid draft only for the matching page name and M-Pesa number.

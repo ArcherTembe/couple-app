@@ -864,7 +864,7 @@ function openCheckout() {
       <h2 id="checkoutTitle">${state.language === "pt" ? "Crie a sua página de memórias" : "Create your memories page"}</h2>
       <label>${state.language === "pt" ? "Nome" : "Name"}<input id="slugInput" value="${escapeHtml(state.slug || "")}" placeholder="ana-and-joao" maxlength="48"></label>
       <label>${state.language === "pt" ? "Número de telefone" : "Phone number"}<input id="phoneInput" type="tel" inputmode="tel" maxlength="16" placeholder="84 123 4567"></label>
-      <div class="checkout-price"><strong>10 MZN</strong><span>${state.language === "pt" ? "Pagamento único" : "One-time publishing"}</span></div>
+      <div class="checkout-price"><strong>200 MZN</strong><span>${state.language === "pt" ? "Pagamento único" : "One-time publishing"}</span></div>
       <div id="checkoutProcessing" class="checkout-processing" hidden><span class="checkout-spinner"></span><div><strong>${state.language === "pt" ? "Aguarde um momento" : "Please wait"}</strong><small>${state.language === "pt" ? "Processando o pedido via M-Pesa..." : "Processing your M-Pesa payment request..."}</small></div></div>
       <button id="netshopButton" class="netshop-button" type="button">${state.language === "pt" ? "Pagar com M-Pesa" : "Pay with M-Pesa"}</button>
       <button id="existingAccountButton" class="check-payment-button" type="button">${state.language === "pt" ? "Já tem uma página? Iniciar sessão" : "Already have a page? Log in"}</button>
