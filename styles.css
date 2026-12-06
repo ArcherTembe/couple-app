@@ -478,6 +478,22 @@ section {
 
 }
 
+.nav-print-button {
+    flex-shrink: 0;
+    padding: 8px 11px;
+    border: 1px solid rgba(37, 33, 32, .16);
+    border-radius: 24px;
+    background: rgba(255, 253, 249, .85);
+    color: #252120;
+    cursor: pointer;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.nav-print-button:hover {
+    background: #fffdf9;
+}
+
 
 /* =====================================================
    HERO
@@ -1407,6 +1423,81 @@ section {
 
 }
 
+.favorite-photo-control {
+    margin-top: 16px;
+}
+
+.favorite-photo-picker {
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+    padding: 7px 11px;
+    border: 1px solid #d8cec9;
+    border-radius: 5px;
+    background: #fffdf9;
+    color: #625956;
+    cursor: pointer;
+    font-size: 11px;
+}
+
+.favorite-photo-picker:hover {
+    border-color: #c98f94;
+}
+
+.favorite-photo-picker input {
+    display: none;
+}
+
+.favorite-photo-preview:empty {
+    display: none;
+}
+
+.favorite-photo {
+    position: relative;
+    width: min(100%, 290px);
+    margin: 20px auto 4px;
+    padding: 8px;
+    background: #fffdf9;
+    box-shadow: 0 12px 26px rgba(50, 30, 25, .16);
+    transform: rotate(-1deg);
+}
+
+.favorite:nth-child(even) .favorite-photo {
+    transform: rotate(1.2deg);
+}
+
+.favorite-photo::before,
+.favorite-photo::after {
+    position: absolute;
+    left: 50%;
+    content: "";
+}
+
+.favorite-photo::before {
+    z-index: 1;
+    top: -6px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #c8797e;
+    box-shadow: 0 2px 4px rgba(37, 33, 32, .35);
+    transform: translateX(-50%);
+}
+
+.favorite-photo::after {
+    top: 5px;
+    width: 2px;
+    height: 8px;
+    background: #98666a;
+    transform: translateX(-50%) rotate(18deg);
+}
+
+.favorite-photo img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
 
 /* =====================================================
    LETTER
@@ -2250,6 +2341,7 @@ footer {
 .preview-mode .editor-toolbar,
 .preview-mode .hero-photo-button,
 .preview-mode .favorite-control,
+.preview-mode .favorite-photo-control,
 .preview-mode .reminder-panel {
     display: none;
 }
@@ -2453,6 +2545,32 @@ footer {
     border-radius: 8px;
     background: #fffdf9;
     box-shadow: 0 16px 50px rgba(37,33,32,.18);
+    touch-action: pan-y;
+    transition: transform .22s ease, opacity .22s ease;
+}
+
+.publish-success.is-dragging {
+    transition: none;
+}
+
+.publish-success.is-dismissing {
+    pointer-events: none;
+}
+
+.publish-success-dismiss {
+    position: absolute;
+    top: 5px;
+    right: 7px;
+    width: 28px !important;
+    min-height: 28px !important;
+    margin: 0 !important;
+    padding: 0;
+    border-radius: 50% !important;
+    background: transparent !important;
+    color: #817671 !important;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
 }
 
 .publish-success a {
@@ -2466,6 +2584,7 @@ footer {
     display: flex;
     align-items: center;
     gap: 9px;
+    padding-right: 24px;
 }
 
 .payment-success-check {
@@ -2529,6 +2648,29 @@ footer {
 
 .pin-panel button {
     margin-top: 12px;
+}
+
+.pin-preview-note {
+    margin-top: 18px;
+    color: #817671;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.pin-preview-button {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid #d8cec9;
+    border-radius: 5px;
+    background: transparent;
+    color: #252120;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.pin-preview-button:hover {
+    background: #f7f3ef;
 }
 
 #pinError {
@@ -2780,13 +2922,23 @@ footer {
     }
 }
 
+@page {
+    margin: 0;
+}
+
 @media print {
+    .container {
+        width: calc(100% - 24mm);
+        max-width: 1100px;
+    }
+
     .opening,
     .nav,
     .floating-note,
     .editor-toolbar,
     .hero-photo-button,
     .favorite-control,
+    .favorite-photo-control,
     .reminder-panel,
     .delete,
     .checkout-modal,

@@ -3,6 +3,11 @@ const DRAFT_KEY = "draft_page";
 const PAID_KEY = "isPaid";
 const PUBLISHED_KEY = "published_page";
 const PENDING_STARTED_KEY = "pendingPaymentStartedAt";
+const FAVORITE_PHOTO_CARD_INDEXES = [1, 2, 4, 5];
+const floatingNoteDefaults = {
+  en: "There are a thousand ordinary moments that I would choose again.",
+  pt: "Há milhares de momentos comuns que eu escolheria novamente."
+};
 
 const partnerDefaults = {
   mode: "partner",
@@ -56,7 +61,10 @@ const translations = {
     slug: "Custom URL slug", pin: "Optional 4-digit PIN", publishTitle: "Publish your keepsake", publishHeading: "Publish & Share",
     oneTime: "One-time publishing", pay: "Pay with M-Pesa", verify: "I have paid - verify unlock", paymentNote: "Payment is confirmed securely before publishing. Never share PIN or payment credentials.",
     privateKeepsake: "Private keepsake", enterPin: "Enter 4-digit PIN", openKeepsake: "Open keepsake", incorrectPin: "Incorrect PIN",
-    print: "Download / Print Keepsake PDF", published: "Published"
+    previewSite: "Preview the site", previewSiteNote: "Look around the sample without opening this private keepsake.",
+    print: "Download / Print Keepsake PDF", printShort: "Print / PDF", addPhoto: "Add photo", changePhoto: "Change photo",
+    photoAdded: "Photo added.", photoUploadFallback: "Image storage is unavailable; using a compressed local image.",
+    photoFailed: "Could not add this picture.", published: "Published"
   },
   pt: {
     partner: "Parceiro", friend: "Melhor amigo", preview: "Modo prévia", publish: "Iniciar sessão",
@@ -73,7 +81,10 @@ const translations = {
     slug: "Endereço personalizado", pin: "PIN opcional de 4 dígitos", publishTitle: "Publique a sua recordação", publishHeading: "Publicar e Partilhar",
     oneTime: "Pagamento único", pay: "Pagar com M-Pesa", verify: "Já paguei - verificar desbloqueio", paymentNote: "O pagamento só é confirmado com segurança antes da publicação. Nunca partilhe PIN ou dados de pagamento.",
     privateKeepsake: "Recordação privada", enterPin: "Introduza o PIN de 4 dígitos", openKeepsake: "Abrir recordação", incorrectPin: "PIN incorreto",
-    print: "Descarregar / Imprimir recordação em PDF", published: "Publicado"
+    previewSite: "Pré-visualizar o site", previewSiteNote: "Veja o exemplo sem abrir esta recordação privada.",
+    print: "Descarregar / Imprimir recordação em PDF", printShort: "Imprimir / PDF", addPhoto: "Adicionar foto", changePhoto: "Alterar foto",
+    photoAdded: "Foto adicionada.", photoUploadFallback: "O armazenamento de imagens está indisponível; será usada uma imagem comprimida local.",
+    photoFailed: "Não foi possível adicionar esta imagem.", published: "Publicado"
   }
 };
 
@@ -213,6 +224,7 @@ function applyLanguage() {
   setText(".nav-links a[href='#timeline']", text.timeline);
   setText(".nav-links a[href='#favorites']", text.favorites);
   setText(".nav-links a[href='#letter']", text.letter);
+  setText(".nav-print-button", text.printShort);
 
   setText(".hero-label", state.heroLabel);
   setText(".letter h3", state.letterTitle);
@@ -280,15 +292,21 @@ function applyLanguage() {
   });
   setText(".letter-section .eyebrow", text.forYou);
   setText(".letter-section .section-title", text.oneMore);
-  setText(".floating-note", language === "pt"
-    ? "Há milhares de momentos comuns que eu escolheria novamente."
-    : "There are a thousand ordinary moments that I would choose again.");
+  if (state.floatingNote === undefined || Object.values(floatingNoteDefaults).includes(state.floatingNote)) {
+    state.floatingNote = floatingNoteDefaults[language];
+  }
+  setText(".floating-note", state.floatingNote);
   setText("footer", text.footer);
 
   const songInput = document.getElementById("songLink");
   if (songInput) songInput.placeholder = text.songPlaceholder;
   const placeInput = document.getElementById("placeInput");
   if (placeInput) placeInput.placeholder = text.placePlaceholder;
+  document.querySelectorAll(".favorite-photo-control").forEach((control) => {
+    const index = control.dataset.favoriteIndex;
+    const label = control.querySelector("span");
+    if (label) label.textContent = state[`favorite_${index}_image`] ? text.changePhoto : text.addPhoto;
+  });
   const reminderLabel = document.querySelector(".reminder-panel label");
   if (reminderLabel) reminderLabel.childNodes[1].textContent = ` ${text.reminder}`;
   const reminderEmail1 = document.getElementById("reminderEmail1");
@@ -659,7 +677,12 @@ function createEditorChrome() {
 function setPreviewMode(enabled) {
   previewMode = enabled;
   document.body.classList.toggle("preview-mode", enabled);
-  showToast(enabled ? "Preview mode on" : "Editing mode on");
+  document.querySelectorAll(".editable").forEach((element) => {
+    element.contentEditable = enabled ? "false" : "true";
+  });
+  showToast(state.language === "pt"
+    ? (enabled ? "Modo de prévia ativado" : "Modo de edição ativado")
+    : (enabled ? "Preview mode on" : "Editing mode on"));
 }
 
 function openCheckout() {
@@ -804,6 +827,121 @@ function normalizeSlug(value) {
   return String(value || "").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,48);
 }
 
+async function copyTextToClipboard(value) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(value);
+      return;
+    } catch (_) {
+      // Fall through to the selection-based copy for restricted clipboard contexts.
+    }
+  }
+
+  const field = document.createElement("textarea");
+  field.value = value;
+  field.setAttribute("readonly", "");
+  field.style.position = "fixed";
+  field.style.top = "-1000px";
+  document.body.appendChild(field);
+  try {
+    field.focus();
+    field.select();
+    if (!document.execCommand("copy")) throw new Error("Clipboard copy command was rejected.");
+  } finally {
+    field.remove();
+  }
+}
+
+function enableSwipeToDismiss(panel) {
+  let startX = 0;
+  let startY = 0;
+  let offsetX = 0;
+  let activePointerId = null;
+  let dragged = false;
+
+  panel.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    startX = event.clientX;
+    startY = event.clientY;
+    offsetX = 0;
+    dragged = false;
+    activePointerId = event.pointerId;
+    window.addEventListener("pointermove", movePanel);
+    window.addEventListener("pointerup", finishSwipe);
+    window.addEventListener("pointercancel", cancelSwipe);
+  });
+
+  const movePanel = (event) => {
+    if (event.pointerId !== activePointerId) return;
+    const offsetY = event.clientY - startY;
+    offsetX = event.clientX - startX;
+    if (Math.abs(offsetX) <= Math.abs(offsetY)) return;
+    if (Math.abs(offsetX) < 8) return;
+    dragged = true;
+    panel.classList.add("is-dragging");
+    event.preventDefault();
+    panel.style.transform = `translateX(${offsetX}px)`;
+    panel.style.opacity = String(Math.max(0.25, 1 - Math.abs(offsetX) / 240));
+  };
+
+  const removePointerListeners = () => {
+    window.removeEventListener("pointermove", movePanel);
+    window.removeEventListener("pointerup", finishSwipe);
+    window.removeEventListener("pointercancel", cancelSwipe);
+    activePointerId = null;
+  };
+
+  const suppressClickAfterSwipe = () => {
+    const suppressClick = (event) => {
+      if (panel.contains(event.target)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+      window.removeEventListener("click", suppressClick, true);
+      clearTimeout(suppressClick.timeout);
+    };
+    suppressClick.timeout = setTimeout(() => window.removeEventListener("click", suppressClick, true), 500);
+    window.addEventListener("click", suppressClick, true);
+  };
+
+  function finishSwipe(event) {
+    if (event.pointerId !== activePointerId) return;
+    removePointerListeners();
+    panel.classList.remove("is-dragging");
+    if (dragged) suppressClickAfterSwipe();
+    if (dragged && Math.abs(offsetX) >= 100) {
+      panel.classList.add("is-dismissing");
+      panel.style.transform = `translateX(${offsetX > 0 ? 120 : -120}%)`;
+      panel.style.opacity = "0";
+      setTimeout(() => panel.remove(), 240);
+      return;
+    }
+    panel.style.transform = "";
+    panel.style.opacity = "";
+  }
+
+  function cancelSwipe(event) {
+    if (event.pointerId !== activePointerId) return;
+    removePointerListeners();
+    panel.classList.remove("is-dragging");
+    panel.style.transform = "";
+    panel.style.opacity = "";
+  }
+}
+
+function bindFloatingNote() {
+  const note = document.querySelector(".floating-note");
+  if (!note) return;
+  note.contentEditable = "true";
+  note.spellcheck = true;
+  note.classList.add("editable");
+  if (state.floatingNote !== undefined) note.textContent = state.floatingNote;
+  note.addEventListener("input", () => {
+    state.floatingNote = note.textContent.trim();
+    saveDraft();
+  });
+}
+
 function unlockAfterPayment() {
   hidePaymentStatus();
   setPaid(true);
@@ -831,17 +969,22 @@ function showPublishSuccess() {
   const panel = document.createElement("div");
   panel.className = "publish-success";
   panel.innerHTML = `
+    <button class="publish-success-dismiss" type="button" aria-label="${state.language === "pt" ? "Fechar notificação" : "Dismiss notification"}">×</button>
     <div class="payment-success-heading"><span class="payment-success-check">✓</span><strong>${state.language === "pt" ? "Pagamento confirmado · Publicado" : "Payment confirmed · Published"}</strong></div>
     <a href="${shareUrl}" target="_blank">${shareUrl}</a>
     <div class="publish-success-actions"><button id="copyLinkButton" type="button">${state.language === "pt" ? "Copiar link" : "Copy link"}</button><button id="printButton" type="button">${state.language === "pt" ? "Imprimir / PDF" : "Print / PDF"}</button></div>`;
   document.body.appendChild(panel);
   document.getElementById("printButton").addEventListener("click", () => window.print());
+  panel.querySelector(".publish-success-dismiss").addEventListener("click", () => panel.remove());
+  enableSwipeToDismiss(panel);
   document.getElementById("copyLinkButton").addEventListener("click", async (event) => {
     try {
-      await navigator.clipboard.writeText(shareUrl);
-      event.currentTarget.textContent = state.language === "pt" ? "Link copiado" : "Link copied";
+      await copyTextToClipboard(shareUrl);
+      showToast(state.language === "pt" ? "Link copiado." : "Link copied.");
     } catch (_) {
-      showToast(state.language === "pt" ? "Não foi possível copiar automaticamente." : "Could not copy automatically.");
+      showToast(state.language === "pt"
+        ? "Não foi possível copiar. Selecione e copie o link acima."
+        : "Could not copy the link. Select and copy the URL above.");
     }
   });
 }
@@ -915,6 +1058,7 @@ async function loadPublishedKeepsake(slug, protectedLink) {
       applyDefaultsForMode();
       applyLanguage();
       renderGallery();
+      renderFavoritePhotos();
     };
 
     if (protectedLink && published.pinHash) {
@@ -930,8 +1074,13 @@ async function loadPublishedKeepsake(slug, protectedLink) {
 function showPinLock(pinHash, onUnlock) {
   const lock = document.createElement("div");
   lock.className = "pin-lock";
-  lock.innerHTML = `<div class="pin-panel"><div class="eyebrow">${state.language === "pt" ? "Recordação privada" : "Private keepsake"}</div><h2>${state.language === "pt" ? "Introduza o PIN de 4 dígitos" : "Enter 4-digit PIN"}</h2><input id="pinUnlock" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><button id="pinUnlockButton" type="button">${state.language === "pt" ? "Abrir recordação" : "Open keepsake"}</button><p id="pinError"></p></div>`;
+  const text = translations[state.language === "pt" ? "pt" : "en"];
+  lock.innerHTML = `<div class="pin-panel"><div class="eyebrow">${text.privateKeepsake}</div><h2>${text.enterPin}</h2><input id="pinUnlock" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><button id="pinUnlockButton" type="button">${text.openKeepsake}</button><p id="pinError"></p><p class="pin-preview-note">${text.previewSiteNote}</p><button id="pinPreviewButton" class="pin-preview-button" type="button">${text.previewSite}</button></div>`;
   document.body.appendChild(lock);
+  document.getElementById("pinPreviewButton").addEventListener("click", () => {
+    lock.remove();
+    setPreviewMode(true);
+  });
   document.getElementById("pinUnlockButton").addEventListener("click", async () => {
     const pin = document.getElementById("pinUnlock").value;
     const enteredHash = await hashPin(pin);
@@ -1001,6 +1150,75 @@ function setupFavoritesControls() {
 
   renderSongEmbed();
   renderPlacePreview();
+}
+
+function setupFavoritePhotoControls() {
+  const favorites = document.querySelectorAll(".favorite");
+  FAVORITE_PHOTO_CARD_INDEXES.forEach((index) => {
+    const card = favorites[index];
+    if (!card) return;
+
+    const control = document.createElement("div");
+    control.className = "favorite-photo-control";
+    control.dataset.favoriteIndex = String(index);
+    control.innerHTML = `<label class="favorite-photo-picker"><span></span><input id="favoritePhotoInput${index}" type="file" accept="image/*"></label>`;
+    const preview = document.createElement("div");
+    preview.className = "favorite-photo-preview";
+    card.append(control, preview);
+
+    const input = control.querySelector("input");
+    input.addEventListener("change", async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        showToast(state.language === "pt" ? translations.pt.photoFailed : translations.en.photoFailed);
+        input.value = "";
+        return;
+      }
+
+      let image = null;
+      let uploadFailed = false;
+      try {
+        if (window.KeepsakeSupabase?.configured) {
+          try {
+            image = await window.KeepsakeSupabase.uploadImage(file);
+          } catch (error) {
+            uploadFailed = true;
+            console.warn("Could not upload favorite photo:", error);
+          }
+        }
+        image = image || await compressImage(file, 1000, 0.78);
+        state[`favorite_${index}_image`] = image;
+        saveDraft();
+        renderFavoritePhotos();
+        const copy = state.language === "pt" ? translations.pt : translations.en;
+        showToast(uploadFailed ? copy.photoUploadFallback : copy.photoAdded);
+      } catch (error) {
+        console.warn("Could not process favorite photo:", error);
+        const copy = state.language === "pt" ? translations.pt : translations.en;
+        showToast(copy.photoFailed);
+      } finally {
+        input.value = "";
+      }
+    });
+  });
+
+  renderFavoritePhotos();
+}
+
+function renderFavoritePhotos() {
+  const favorites = document.querySelectorAll(".favorite");
+  FAVORITE_PHOTO_CARD_INDEXES.forEach((index) => {
+    const card = favorites[index];
+    const preview = card?.querySelector(".favorite-photo-preview");
+    if (!card || !preview) return;
+
+    const image = state[`favorite_${index}_image`];
+    const title = card.querySelector("h3")?.textContent || "";
+    preview.innerHTML = image
+      ? `<figure class="favorite-photo"><img src="${escapeHtml(image)}" alt="${escapeHtml(title)}"></figure>`
+      : "";
+  });
 }
 
 function spotifyEmbedUrl(link) {
@@ -1082,13 +1300,16 @@ window.openSite = openSite;
 function init() {
   applyDefaultsForMode();
   bindCoreEditableElements();
+  bindFloatingNote();
   createEditorChrome();
   setupFavoritesControls();
+  setupFavoritePhotoControls();
   setupExistingUploads();
   setupModal();
   setupHearts();
   renderGallery();
   applyLanguage();
+  document.getElementById("printKeepsakeButton").addEventListener("click", () => window.print());
   updateCounter();
   setInterval(updateCounter, 1000);
   checkPaymentCallback();
