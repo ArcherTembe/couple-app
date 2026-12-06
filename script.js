@@ -41,8 +41,8 @@ let paymentVerificationRunning = false;
 
 const translations = {
   en: {
-    partner: "Partner", friend: "Best Friend", preview: "Preview Mode", publish: "Publish & Share (200 MZN)",
-    openingSmall: "A place for two", openingTitle: "Welcome to us.", openingSubtitle: "A collection of little moments.", openingButton: "OPEN",
+    partner: "Partner", friend: "Best Friend", preview: "Preview Mode", publish: "Publish & Share (10 MZN)",
+    openingSmall: "A place for your moments", openingTitle: "Welcome to Nossa Vez.", openingSubtitle: "A collection of little moments.", openingButton: "OPEN",
     memories: "Memories", timeline: "Timeline", favorites: "Favorites", letter: "Letter",
     heroLabel: "Our story", heroDescription: "A quiet little corner of the internet where our favorite days, places, photographs and memories get to stay.",
     since: "Since", heroPhoto: "Change main photo", addMemory: "Add your first memory", favoriteChapter: "our favorite chapter",
@@ -58,8 +58,8 @@ const translations = {
     print: "Download / Print Keepsake PDF", published: "Published"
   },
   pt: {
-    partner: "Parceiro", friend: "Melhor amigo", preview: "Modo prévia", publish: "Publicar e Partilhar (200 MZN)",
-    openingSmall: "Um lugar para nós", openingTitle: "Bem-vindos.", openingSubtitle: "Uma coleção de pequenos momentos.", openingButton: "ABRIR",
+    partner: "Parceiro", friend: "Melhor amigo", preview: "Modo prévia", publish: "Publicar e Partilhar (10 MZN)",
+    openingSmall: "Um lugar para os seus momentos", openingTitle: "Bem-vindos à Nossa Vez.", openingSubtitle: "Uma coleção de pequenos momentos.", openingButton: "ABRIR",
     memories: "Memórias", timeline: "Linha do tempo", favorites: "Favoritos", letter: "Carta",
     heroLabel: "A nossa história", heroDescription: "Um pequeno cantinho da internet onde os nossos dias, lugares, fotografias e memórias favoritos ficam guardados.",
     since: "Desde", heroPhoto: "Alterar foto principal", addMemory: "Adicione a primeira memória", favoriteChapter: "o nosso capítulo favorito",
@@ -622,7 +622,7 @@ function createEditorChrome() {
       <button id="modeFriend" type="button">Best Friend</button>
     </div>
     <label class="preview-toggle"><input id="previewToggle" type="checkbox"> <span>Preview Mode</span></label>
-    <button id="publishButton" class="publish-button" type="button">Publish &amp; Share (200 MZN)</button>
+    <button id="publishButton" class="publish-button" type="button">Publish &amp; Share (10 MZN)</button>
   `;
   document.body.appendChild(toolbar);
 
@@ -674,8 +674,9 @@ function openCheckout() {
       <div class="eyebrow">${state.language === "pt" ? "Publique a sua recordação" : "Publish your keepsake"}</div>
       <h2 id="checkoutTitle">${state.language === "pt" ? "Publicar e Partilhar" : "Publish &amp; Share"}</h2>
       <label>${state.language === "pt" ? "Endereço personalizado" : "Custom URL slug"}<input id="slugInput" value="${escapeHtml(state.slug || "")}" placeholder="ana-and-joao" maxlength="48"></label>
-      <label>${state.language === "pt" ? "PIN opcional de 4 dígitos" : "Optional 4-digit PIN"}<input id="pinInput" value="${escapeHtml(state.pin || "")}" inputmode="numeric" maxlength="4" pattern="\\d{4}" placeholder="1234"></label>
-      <div class="checkout-price"><strong>200 MZN</strong><span>${state.language === "pt" ? "Pagamento único" : "One-time publishing"}</span></div>
+      <label>${state.language === "pt" ? "Número M-Pesa" : "M-Pesa phone number"}<input id="phoneInput" type="tel" inputmode="tel" maxlength="16" placeholder="84 123 4567"></label>
+      <label>${state.language === "pt" ? "PIN opcional de 4 dígitos" : "Optional 4-digit PIN"}<input id="pinInput" value="" inputmode="numeric" maxlength="4" pattern="\\d{4}" placeholder="1234"></label>
+      <div class="checkout-price"><strong>10 MZN</strong><span>${state.language === "pt" ? "Pagamento único" : "One-time publishing"}</span></div>
       <button id="netshopButton" class="netshop-button" type="button">${state.language === "pt" ? "Pagar via M-Pesa (NetShop)" : "Pay via M-Pesa (NetShop)"}</button>
       <button id="checkPaymentButton" class="check-payment-button" type="button">${state.language === "pt" ? "Já paguei - verificar desbloqueio" : "I have paid - verify unlock"}</button>
       <p class="payment-note">${state.language === "pt" ? "O pagamento NetShop só é confirmado por uma resposta ou webhook válido. Nunca partilhe PIN ou dados de pagamento." : "NetShop payment is verified only by a successful callback or webhook. Never share PIN or payment credentials."}</p>
@@ -683,20 +684,61 @@ function openCheckout() {
   document.body.appendChild(modal);
 
   modal.querySelector(".checkout-close").addEventListener("click", () => modal.remove());
-  modal.querySelector("#netshopButton").addEventListener("click", async () => {
-    state.slug = normalizeSlug(document.getElementById("slugInput").value);
+  modal.querySelector("#netshopButton").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const phone = document.getElementById("phoneInput").value.trim();
+    const slug = normalizeSlug(document.getElementById("slugInput").value);
     const pin = document.getElementById("pinInput").value.replace(/\D/g, "").slice(0, 4);
+
+    if (!slug) {
+      showToast(state.language === "pt" ? "Escolha um endereço personalizado." : "Choose a custom URL slug.");
+      document.getElementById("slugInput").focus();
+      return;
+    }
+
+    const phoneDigits = phone.replace(/\D/g, "");
+    if (!/^((258)?8[245])[0-9]{7,8}$/.test(phoneDigits)) {
+      showToast(state.language === "pt" ? "Introduza um número M-Pesa válido de Moçambique." : "Enter a valid Mozambique M-Pesa phone number.");
+      document.getElementById("phoneInput").focus();
+      return;
+    }
+
+    if (pin && !/^\d{4}$/.test(pin)) {
+      showToast(state.language === "pt" ? "O PIN deve ter 4 dígitos." : "PIN must contain 4 digits.");
+      document.getElementById("pinInput").focus();
+      return;
+    }
+
+    state.slug = slug;
     state.pin = "";
-    state.pinHash = /^\d{4}$/.test(pin) ? await hashPin(pin) : "";
+    state.pinHash = pin ? await hashPin(pin) : "";
     saveDraft();
 
-    const paymentReference = state.pendingPaymentReference || `KEEP-${Date.now().toString(36).toUpperCase()}`;
-    state.pendingPaymentReference = paymentReference;
-    localStorage.setItem("pendingPaymentReference", paymentReference);
-    saveDraft();
+    button.disabled = true;
+    button.textContent = state.language === "pt" ? "A iniciar pagamento..." : "Starting payment...";
 
-    startAutomaticPaymentVerification(paymentReference);
-    window.open(NETSHOP_URL, "_blank", "noopener,noreferrer");
+    try {
+      const response = await fetch("/api/create-charge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug, phone, draft: state, pin })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok || !result.reference) {
+        throw new Error(result.error || "Could not create payment charge.");
+      }
+
+      state.pendingPaymentReference = result.reference;
+      localStorage.setItem("pendingPaymentReference", result.reference);
+      saveDraft();
+
+      startAutomaticPaymentVerification(result.reference);
+      modal.remove();
+    } catch (error) {
+      showToast(error.message);
+      button.disabled = false;
+      button.textContent = state.language === "pt" ? "Pagar via M-Pesa (NetShop)" : "Pay via M-Pesa (NetShop)";
+    }
   });
   modal.querySelector("#checkPaymentButton").addEventListener("click", () => {
     const reference = state.pendingPaymentReference || localStorage.getItem("pendingPaymentReference") || null;
@@ -727,7 +769,7 @@ function showPublishSuccess() {
   const modal = document.getElementById("checkoutModal");
   if (modal) modal.remove();
 
-  const shareUrl = `${location.origin}${location.pathname}?p=${encodeURIComponent(state.slug)}${state.pin ? "&protected=1" : ""}`;
+  const shareUrl = `${location.origin}${location.pathname}?p=${encodeURIComponent(state.slug)}${state.pinHash ? "&protected=1" : ""}`;
   const panel = document.createElement("div");
   panel.className = "publish-success";
   panel.innerHTML = `<strong>${state.language === "pt" ? "Publicado" : "Published"}</strong><a href="${shareUrl}" target="_blank">${shareUrl}</a><button id="printButton" type="button">${state.language === "pt" ? "Descarregar / Imprimir recordação em PDF" : "Download / Print Keepsake PDF"}</button>`;

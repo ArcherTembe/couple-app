@@ -4,8 +4,12 @@ create table if not exists public.drafts (
   draft jsonb not null,
   is_paid boolean not null default false,
   pin text,
+  reference text unique,
   updated_at timestamptz not null default now()
 );
+
+alter table public.drafts add column if not exists reference text;
+create unique index if not exists drafts_reference_key on public.drafts(reference);
 
 alter table public.drafts enable row level security;
 

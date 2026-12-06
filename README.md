@@ -16,19 +16,31 @@
 
 Set `verifyUrl` in [netshop-config.js](netshop-config.js) to a secure endpoint. After the customer pays, the app polls that endpoint every few seconds and calls `unlockAfterPayment()` only when it returns `{ "paid": true }`.
 
-The endpoint should verify NetShop payment status, the expected 200 MZN amount, the slug/reference, and webhook or transaction uniqueness before responding. After confirmation, the endpoint should update the corresponding `drafts` row with `is_paid=true`.
+The endpoint should verify NetShop payment status, the expected 10 MZN amount, the slug/reference, and webhook or transaction uniqueness before responding. After confirmation, the endpoint should update the corresponding `drafts` row with `is_paid=true`.
 
 ## Required secure backend
 
 A static site cannot verify payment securely or publish a real `/<slug>` route. Production publishing requires a backend endpoint that:
 
 1. Receives NetShop payment/webhook confirmation.
-2. Verifies the transaction and amount (200 MZN).
+2. Verifies the transaction and amount (10 MZN).
 3. Stores approved draft data in a database.
 4. Serves `/p/<slug>` and enforces the optional PIN server-side.
 5. Returns the approved draft only after payment verification.
 
 The NetShop API or webhook fields must be supplied by the merchant/provider integration documentation. Secret keys must stay server-side and never be placed in this JavaScript file.
+
+## Vercel environment variables
+
+Configure these in the Vercel project settings:
+
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `NETSHOP_SECRET_KEY`
+- `NETSHOP_WALLET_ID`
+- `NETSHOP_WEBHOOK_SECRET`
+
+Set the NetShop webhook URL to `/api/netshop-webhook` on the deployed domain.
 
 ## Supabase setup
 
