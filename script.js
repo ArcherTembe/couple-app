@@ -51,7 +51,7 @@ let paidPhone = "";
 
 const translations = {
   en: {
-    partner: "Partner", friend: "Best Friend", preview: "Preview Mode", publish: "Log in", logout: "Log out",
+    partner: "Partner", friend: "Best Friend", preview: "Preview Mode", publish: "Login", logout: "Log out",
     openingSmall: "A place for your moments", openingTitle: "Welcome to Nossa Vez.", openingSubtitle: "A collection of little moments.", openingButton: "OPEN",
     memories: "Memories", timeline: "Timeline", favorites: "Favorites", letter: "Letter",
     heroLabel: "Our story", heroDescription: "A quiet little corner of the internet where our favorite days, places, photographs and memories get to stay.",
@@ -62,14 +62,15 @@ const translations = {
     timelineIntro: "Every relationship has moments that quietly change everything. This is where yours live.", littleThings: "The little things", ourFavorites: "Our favorites.",
     forYou: "For you", oneMore: "One more thing.", footer: "made for two.", songPlaceholder: "Spotify or YouTube link", placePlaceholder: "Place name or Google Maps link",
     reminder: "Anniversary / friendship reminder", reminderEmail1: "First email address", reminderEmail2: "Second email address",
-    slug: "Custom URL slug", publishTitle: "Publish your keepsake", publishHeading: "Publish & Share",
+    slug: "Name", publishTitle: "Create your memories page", publishHeading: "Create your memories page",
     oneTime: "One-time publishing", pay: "Pay with M-Pesa", verify: "I have paid - verify unlock", paymentNote: "Payment is confirmed securely before publishing. Never share PIN or payment credentials.",
-    privateKeepsake: "Private keepsake",
+    privateKeepsake: "Your memories",
     previewSite: "Preview the site", previewSiteNote: "Look around the sample without opening this private keepsake.", exitPreview: "Exit preview",
-    print: "Download / Print Keepsake PDF", printShort: "Print / PDF", addPhoto: "Add photo", changePhoto: "Change photo",
+    print: "Download / Print Memories PDF", printShort: "Print / PDF", addPhoto: "Add photo", changePhoto: "Change photo",
     photoAdded: "Photo added.", photoUploadFallback: "Image storage is unavailable; using a compressed local image.",
-    photoFailed: "Could not add this picture.", published: "Published", loginTitle: "Log in to your keepsake", loginButton: "Log in",
-    loginNote: "Use the keepsake address and M-Pesa number used for payment.", createKeepsake: "New here? Create and pay for a keepsake",
+    photoFailed: "Could not add this picture.", removePhoto: "Remove photo", published: "Published", loginTitle: "Log in to view your memories", loginButton: "Log in",
+    loginNote: "Enter the name shown after ?p= in your link and the phone number used to pay.",
+    createKeepsake: "Create a memories page instead", loginName: "Name", phoneNumber: "Phone number",
     loginFailed: "We couldn't find a confirmed payment for those details."
   },
   pt: {
@@ -84,14 +85,15 @@ const translations = {
     timelineIntro: "Toda relação tem momentos que mudam tudo. É aqui que os seus ficam.", littleThings: "As pequenas coisas", ourFavorites: "Os nossos favoritos.",
     forYou: "Para ti", oneMore: "Mais uma coisa.", footer: "feito para dois.", songPlaceholder: "Link do Spotify ou YouTube", placePlaceholder: "Nome do lugar ou link do Google Maps",
     reminder: "Lembrete de aniversário / amizade", reminderEmail1: "Primeiro endereço de email", reminderEmail2: "Segundo endereço de email",
-    slug: "Endereço personalizado", publishTitle: "Publique a sua recordação", publishHeading: "Publicar e Partilhar",
+    slug: "Nome", publishTitle: "Crie a sua página de memórias", publishHeading: "Crie a sua página de memórias",
     oneTime: "Pagamento único", pay: "Pagar com M-Pesa", verify: "Já paguei - verificar desbloqueio", paymentNote: "O pagamento só é confirmado com segurança antes da publicação. Nunca partilhe PIN ou dados de pagamento.",
-    privateKeepsake: "Recordação privada",
+    privateKeepsake: "As suas memórias",
     previewSite: "Pré-visualizar o site", previewSiteNote: "Veja o exemplo sem abrir esta recordação privada.", exitPreview: "Sair da prévia",
     print: "Descarregar / Imprimir recordação em PDF", printShort: "Imprimir / PDF", addPhoto: "Adicionar foto", changePhoto: "Alterar foto",
     photoAdded: "Foto adicionada.", photoUploadFallback: "O armazenamento de imagens está indisponível; será usada uma imagem comprimida local.",
-    photoFailed: "Não foi possível adicionar esta imagem.", published: "Publicado", loginTitle: "Inicie sessão na sua recordação", loginButton: "Iniciar sessão",
-    loginNote: "Use o endereço da recordação e o número M-Pesa usado no pagamento.", createKeepsake: "Novo por aqui? Crie e pague uma recordação",
+    photoFailed: "Não foi possível adicionar esta imagem.", removePhoto: "Remover foto", published: "Publicado", loginTitle: "Inicie sessão para ver as suas memórias", loginButton: "Iniciar sessão",
+    loginNote: "Introduza o nome depois de ?p= no link e o número de telefone usado no pagamento.",
+    createKeepsake: "Criar uma página de memórias", loginName: "Nome", phoneNumber: "Número de telefone",
     loginFailed: "Não encontrámos um pagamento confirmado para estes dados."
   }
 };
@@ -727,8 +729,8 @@ function openLogin() {
         <button class="checkout-close" type="button" aria-label="Close">×</button>
         <div class="eyebrow">${text.privateKeepsake}</div>
         <h2 id="loginTitle">${text.loginTitle}</h2>
-        <label>${text.slug}<input id="loginSlug" value="${escapeHtml(slugFromLink)}" maxlength="48" autocomplete="username"></label>
-        <label>${state.language === "pt" ? "Número M-Pesa" : "M-Pesa phone number"}<input id="loginPhone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel"></label>
+        <label>${text.loginName}<input id="loginSlug" value="${escapeHtml(slugFromLink)}" maxlength="48" autocomplete="username"></label>
+        <label>${text.phoneNumber}<input id="loginPhone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel"></label>
         <button id="loginSubmit" class="netshop-button" type="button">${text.loginButton}</button>
         <button id="newKeepsakeButton" class="check-payment-button" type="button">${text.createKeepsake}</button>
         <p class="payment-note">${text.loginNote}</p>
@@ -758,7 +760,14 @@ function openLogin() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ slug, phone })
         });
-        const result = await response.json();
+        let result;
+        try {
+          result = await response.json();
+        } catch {
+          throw new Error(state.language === "pt"
+            ? `O servidor de início de sessão devolveu uma resposta inválida (HTTP ${response.status}). Confirme se a API está publicada.`
+            : `The login server returned an invalid response (HTTP ${response.status}). Check that the API is deployed.`);
+        }
         if (!response.ok) throw new Error(result.error || `Login failed (${response.status}).`);
         if (!result.paid || !result.draft) {
           errorMessage.textContent = result.error || text.loginFailed;
@@ -774,7 +783,11 @@ function openLogin() {
         showToast(state.language === "pt" ? "Sessão iniciada." : "Logged in.");
       } catch (error) {
         console.warn("Keepsake login failed:", error);
-        errorMessage.textContent = error.message || text.loginFailed;
+        errorMessage.textContent = error instanceof TypeError
+          ? (state.language === "pt"
+            ? "Não foi possível contactar a API de início de sessão. Abra o site publicado ou execute-o com vercel dev."
+            : "Could not reach the login API. Open the deployed site or run it with vercel dev.")
+          : error.message || text.loginFailed;
       } finally {
         submit.disabled = false;
       }
@@ -848,13 +861,14 @@ function openCheckout() {
   modal.innerHTML = `
     <div class="checkout-panel" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
       <button class="checkout-close" type="button" aria-label="Close">×</button>
-      <div class="eyebrow">${state.language === "pt" ? "Publique a sua recordação" : "Publish your keepsake"}</div>
-      <h2 id="checkoutTitle">${state.language === "pt" ? "Publicar e Partilhar" : "Publish &amp; Share"}</h2>
-      <label>${state.language === "pt" ? "Endereço personalizado" : "Custom URL slug"}<input id="slugInput" value="${escapeHtml(state.slug || "")}" placeholder="ana-and-joao" maxlength="48"></label>
-      <label>${state.language === "pt" ? "Número M-Pesa" : "M-Pesa phone number"}<input id="phoneInput" type="tel" inputmode="tel" maxlength="16" placeholder="84 123 4567"></label>
+      <div class="eyebrow">${state.language === "pt" ? "Guarde as suas memórias" : "Save your memories"}</div>
+      <h2 id="checkoutTitle">${state.language === "pt" ? "Crie a sua página de memórias" : "Create your memories page"}</h2>
+      <label>${state.language === "pt" ? "Nome" : "Name"}<input id="slugInput" value="${escapeHtml(state.slug || "")}" placeholder="ana-and-joao" maxlength="48"></label>
+      <label>${state.language === "pt" ? "Número de telefone" : "Phone number"}<input id="phoneInput" type="tel" inputmode="tel" maxlength="16" placeholder="84 123 4567"></label>
       <div class="checkout-price"><strong>10 MZN</strong><span>${state.language === "pt" ? "Pagamento único" : "One-time publishing"}</span></div>
       <div id="checkoutProcessing" class="checkout-processing" hidden><span class="checkout-spinner"></span><div><strong>${state.language === "pt" ? "Aguarde um momento" : "Please wait"}</strong><small>${state.language === "pt" ? "Processando o pedido via M-Pesa..." : "Processing your M-Pesa payment request..."}</small></div></div>
       <button id="netshopButton" class="netshop-button" type="button">${state.language === "pt" ? "Pagar com M-Pesa" : "Pay with M-Pesa"}</button>
+      <button id="existingAccountButton" class="check-payment-button" type="button">${state.language === "pt" ? "Já tem uma página? Iniciar sessão" : "Already have a page? Log in"}</button>
       <button id="checkPaymentButton" class="check-payment-button" type="button">${state.language === "pt" ? "Já paguei - verificar desbloqueio" : "I have paid - verify unlock"}</button>
       <p class="payment-note">${state.language === "pt" ? "O pagamento só é confirmado com segurança antes da publicação. Nunca partilhe PIN ou dados de pagamento." : "Payment is confirmed securely before publishing. Never share PIN or payment credentials."}</p>
     </div>`;
@@ -863,6 +877,10 @@ function openCheckout() {
   modal.querySelector(".checkout-close").addEventListener("click", () => {
     modal.remove();
     if (paymentVerificationRunning) showPaymentStatus("pending");
+  });
+  modal.querySelector("#existingAccountButton").addEventListener("click", () => {
+    modal.remove();
+    openLogin();
   });
   modal.querySelector("#netshopButton").addEventListener("click", async (event) => {
     const button = event.currentTarget;
@@ -876,7 +894,7 @@ function openCheckout() {
 
     const phoneDigits = phone.replace(/\D/g, "");
     if (!/^((258)?8[45])[0-9]{7}$/.test(phoneDigits)) {
-      showToast(state.language === "pt" ? "Introduza um número M-Pesa válido de Moçambique." : "Enter a valid Mozambique M-Pesa phone number.");
+      showToast(state.language === "pt" ? "Introduza um número de telefone válido de Moçambique." : "Enter a valid Mozambique phone number.");
       document.getElementById("phoneInput").focus();
       return;
     }
@@ -934,7 +952,7 @@ function openCheckout() {
     const phone = document.getElementById("phoneInput").value.trim();
 
     if (!slug || !phone) {
-      showToast(state.language === "pt" ? "Introduza o endereço e o número M-Pesa." : "Enter your slug and M-Pesa number.");
+      showToast(state.language === "pt" ? "Introduza o nome e o número de telefone." : "Enter the name and phone number.");
       return;
     }
 
@@ -1139,6 +1157,7 @@ function showPaymentStatus(status) {
     panel.id = "paymentStatus";
     panel.className = "payment-status";
     document.body.appendChild(panel);
+    enableSwipeToDismiss(panel);
   }
 
   const copy = {
@@ -1147,7 +1166,7 @@ function showPaymentStatus(status) {
     error: state.language === "pt" ? "Não foi possível confirmar agora" : "Could not confirm payment yet"
   };
 
-  panel.innerHTML = `<span class="payment-status-dot"></span><div><strong>${copy[status]}</strong><small>${state.language === "pt" ? "Mantenha esta página aberta até a recordação paga ser guardada." : "Keep this page open until your paid keepsake has been saved."}</small></div>`;
+  panel.innerHTML = `<span class="payment-status-dot"></span><div><strong>${copy[status]}</strong><small>${state.language === "pt" ? "Mantenha esta página aberta até as suas memórias serem guardadas." : "Keep this page open until your memories are saved."}</small></div>`;
   panel.dataset.status = status;
 }
 
@@ -1297,9 +1316,18 @@ function renderFavoritePhotos() {
 
     const image = state[`favorite_${index}_image`];
     const title = card.querySelector("h3")?.textContent || "";
-    preview.innerHTML = image
-      ? `<figure class="favorite-photo"><img src="${escapeHtml(image)}" alt="${escapeHtml(title)}"></figure>`
-      : "";
+    if (!image) {
+      preview.innerHTML = "";
+      return;
+    }
+
+    const text = translations[state.language === "pt" ? "pt" : "en"];
+    preview.innerHTML = `<figure class="favorite-photo"><img src="${escapeHtml(image)}" alt="${escapeHtml(title)}"><button class="favorite-photo-delete" type="button" aria-label="${text.removePhoto}" title="${text.removePhoto}">×</button></figure>`;
+    preview.querySelector(".favorite-photo-delete").addEventListener("click", () => {
+      state[`favorite_${index}_image`] = "";
+      saveDraft();
+      renderFavoritePhotos();
+    });
   });
 }
 

@@ -1498,6 +1498,37 @@ section {
     object-fit: cover;
 }
 
+.favorite-photo-delete {
+    position: absolute;
+    z-index: 2;
+    top: 12px;
+    right: 12px;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 253, 249, .94);
+    color: #252120;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity .2s ease, transform .2s ease;
+}
+
+.favorite-photo:hover .favorite-photo-delete,
+.favorite-photo-delete:focus-visible {
+    opacity: 1;
+}
+
+.favorite-photo-delete:hover {
+    transform: scale(1.08);
+}
+
+@media (hover: none) {
+    .favorite-photo-delete {
+        opacity: 1;
+    }
+}
+
 
 /* =====================================================
    LETTER
@@ -2379,6 +2410,10 @@ body.trial-mode .memory-date {
     padding: 4px 8px;
 }
 
+.preview-mode .favorite-photo-delete {
+    display: none;
+}
+
 .preview-mode .editable {
     outline: 0;
 }
@@ -2834,10 +2869,11 @@ body.trial-mode .memory-date {
 .payment-status {
     position: fixed;
     z-index: 1100;
-    left: 50%;
+    left: 12px;
+    right: 12px;
     bottom: 88px;
     width: min(420px, calc(100% - 24px));
-    transform: translateX(-50%);
+    margin: 0 auto;
     display: grid;
     grid-template-columns: auto 1fr;
     align-items: center;
@@ -2847,6 +2883,16 @@ body.trial-mode .memory-date {
     border-radius: 8px;
     background: rgba(255, 253, 249, .98);
     box-shadow: 0 16px 50px rgba(37, 33, 32, .18);
+    touch-action: pan-y;
+    transition: transform .22s ease, opacity .22s ease;
+}
+
+.payment-status.is-dragging {
+    transition: none;
+}
+
+.payment-status.is-dismissing {
+    pointer-events: none;
 }
 
 .payment-status-dot {
@@ -2983,6 +3029,7 @@ body.trial-mode .memory-date {
     .hero-photo-button,
     .favorite-control,
     .favorite-photo-control,
+    .favorite-photo-delete,
     .reminder-panel,
     .delete,
     .checkout-modal,
@@ -3010,6 +3057,92 @@ body.trial-mode .memory-date {
         min-height: auto;
         break-inside: avoid;
         padding: 35px 0;
+    }
+
+    .hero {
+        padding: 8mm 0 0;
+        break-after: avoid-page;
+        page-break-after: avoid;
+    }
+
+    .hero-grid {
+        gap: 12mm;
+    }
+
+    .hero-label {
+        margin-bottom: 8px;
+        font-size: 8px;
+    }
+
+    .hero h1 {
+        font-size: 56px;
+        letter-spacing: -2px;
+    }
+
+    .hero-description {
+        margin-top: 12px;
+        font-size: 10px;
+        line-height: 1.45;
+    }
+
+    .hero-date {
+        margin-top: 15px;
+        font-size: 9px;
+    }
+
+    .hero-visual {
+        height: 250px;
+    }
+
+    .hero-image {
+        top: 8px;
+        width: min(220px, 75%);
+        height: 215px;
+        padding: 8px 8px 35px;
+    }
+
+    .hero-placeholder {
+        font-size: 15px;
+    }
+
+    .hero-caption {
+        bottom: 10px;
+        font-size: 16px;
+    }
+
+    .counter-section {
+        padding: 12px 0;
+        break-before: avoid-page;
+        break-inside: avoid;
+        page-break-before: avoid;
+        page-break-inside: avoid;
+    }
+
+    .counter-section .eyebrow {
+        font-size: 8px;
+    }
+
+    .counter-section .section-title {
+        margin-top: 5px;
+        font-size: 30px;
+    }
+
+    .counter {
+        gap: 30px;
+        margin-top: 14px;
+    }
+
+    .counter-item {
+        min-width: 40px;
+    }
+
+    .counter-item strong {
+        font-size: 32px;
+    }
+
+    .counter-item span {
+        margin-top: 3px;
+        font-size: 8px;
     }
 
     .timeline-section {
