@@ -1,0 +1,40 @@
+# Couples & Friends Keepsake App
+
+## Local draft behavior
+
+- The app stores draft text, photos, settings, and publish choices in `localStorage` under `draft_page`.
+- Photos are compressed and previewed as Base64 data URLs.
+- No login or payment is required to edit or preview the draft.
+
+## NetShop publishing
+
+- The publish action opens `https://www.netshop.co.mz/p/y4w6982p`.
+- The client listens for `?payment=success` and then stores a published copy under `published_page` and sets `isPaid=true`.
+- The public share link is displayed as `?p=<slug>&protected=1` for this static implementation.
+
+## Automatic unlock
+
+Set `verifyUrl` in [netshop-config.js](netshop-config.js) to a secure endpoint. After the customer pays, the app polls that endpoint every few seconds and calls `unlockAfterPayment()` only when it returns `{ "paid": true }`.
+
+The endpoint should verify NetShop payment status, the expected 200 MZN amount, the slug/reference, and webhook or transaction uniqueness before responding. After confirmation, the endpoint should update the corresponding `drafts` row with `is_paid=true`.
+
+## Required secure backend
+
+A static site cannot verify payment securely or publish a real `/<slug>` route. Production publishing requires a backend endpoint that:
+
+1. Receives NetShop payment/webhook confirmation.
+2. Verifies the transaction and amount (200 MZN).
+3. Stores approved draft data in a database.
+4. Serves `/p/<slug>` and enforces the optional PIN server-side.
+5. Returns the approved draft only after payment verification.
+
+The NetShop API or webhook fields must be supplied by the merchant/provider integration documentation. Secret keys must stay server-side and never be placed in this JavaScript file.
+
+## Supabase setup
+
+1. Create the `drafts` table using [supabase-setup.sql](supabase-setup.sql).
+2. Paste the public project URL and anon/publishable key into [supabase-config.js](supabase-config.js).
+3. Create a public bucket named `keepsakes`, or let the SQL setup create it.
+4. Keep the service-role key out of every browser file.
+5. Draft and publish writes must use secure server endpoints, not direct public table policies.
+6. Issue Supabase signed upload URLs from the backend and restrict uploaded file types and size server-side.

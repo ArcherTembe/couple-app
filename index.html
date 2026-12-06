@@ -1,0 +1,729 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+>
+
+<title>Us — Our Story</title>
+
+<link rel="stylesheet" href="styles.css">
+
+</head>
+
+
+<body>
+
+
+<!-- =====================================================
+     OPENING
+===================================================== -->
+
+<div
+    class="opening"
+    id="opening"
+>
+
+    <div class="opening-inner">
+
+        <div class="opening-small">
+            A place for two
+        </div>
+
+
+        <div
+            class="envelope"
+            id="envelope"
+            onclick="openSite()"
+        >
+
+            <div class="envelope-back"></div>
+
+            <div class="envelope-paper">
+                Our story
+            </div>
+
+            <div class="envelope-flap"></div>
+
+        </div>
+
+
+        <h1 class="opening-title">
+            Welcome to us.
+        </h1>
+
+        <p class="opening-subtitle">
+            A collection of little moments.
+        </p>
+
+        <button
+            class="open-button"
+            onclick="openSite()"
+        >
+            OPEN
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================================
+     SITE
+===================================================== -->
+
+<div
+    class="site"
+    id="site"
+>
+
+
+<!-- NAV -->
+
+<nav class="nav">
+
+    <div class="logo">
+        us.
+    </div>
+
+    <div class="nav-links">
+
+        <a href="#memories">
+            Memories
+        </a>
+
+        <a href="#timeline">
+            Timeline
+        </a>
+
+        <a href="#favorites">
+            Favorites
+        </a>
+
+        <a href="#letter">
+            Letter
+        </a>
+
+    </div>
+
+</nav>
+
+
+<!-- =====================================================
+     HERO
+===================================================== -->
+
+<section class="hero">
+
+<div class="container">
+
+<div class="hero-grid">
+
+
+<div>
+
+    <div class="hero-label">
+        Our story
+    </div>
+
+    <h1>
+        You.<br>
+        Me.<br>
+        <em>Us.</em>
+    </h1>
+
+    <p class="hero-description">
+        A quiet little corner of the internet
+        where our favorite days, places,
+        photographs and memories get to stay.
+    </p>
+
+    <div class="hero-date">
+
+        <span class="date-line"></span>
+
+        <span>
+            Since January 01, 2025
+        </span>
+
+    </div>
+
+</div>
+
+
+<div class="hero-visual">
+
+    <div
+        class="hero-image"
+        id="heroImage"
+    >
+
+        <div class="hero-placeholder">
+            Add your first memory
+        </div>
+
+        <div class="hero-caption">
+            our favorite chapter
+        </div>
+
+    </div>
+
+
+    <div class="floating-note">
+
+        There are a thousand
+        ordinary moments
+        that I would choose
+        again.
+
+    </div>
+
+</div>
+
+
+</div>
+
+</div>
+
+</section>
+
+
+<!-- =====================================================
+     COUNTER
+===================================================== -->
+
+<section class="counter-section">
+
+<div class="container center">
+
+    <div class="eyebrow">
+        Time together
+    </div>
+
+    <h2 class="section-title">
+        And counting.
+    </h2>
+
+    <div class="counter">
+
+        <div class="counter-item">
+
+            <strong id="days">
+                0
+            </strong>
+
+            <span>
+                DAYS
+            </span>
+
+        </div>
+
+
+        <div class="counter-item">
+
+            <strong id="hours">
+                00
+            </strong>
+
+            <span>
+                HOURS
+            </span>
+
+        </div>
+
+
+        <div class="counter-item">
+
+            <strong id="minutes">
+                00
+            </strong>
+
+            <span>
+                MINUTES
+            </span>
+
+        </div>
+
+
+        <div class="counter-item">
+
+            <strong id="seconds">
+                00
+            </strong>
+
+            <span>
+                SECONDS
+            </span>
+
+        </div>
+
+    </div>
+
+</div>
+
+</section>
+
+
+<!-- =====================================================
+     MEMORIES
+===================================================== -->
+
+<section
+    class="memories"
+    id="memories"
+>
+
+<div class="container">
+
+
+<div class="memories-header">
+
+    <div>
+
+        <div class="eyebrow">
+            Photographs
+        </div>
+
+        <h2 class="section-title">
+            Little moments.
+        </h2>
+
+    </div>
+
+
+    <div>
+
+        <p class="memories-description">
+
+            The photos that don't need an explanation.
+            Add them, and write what you remember
+            underneath.
+
+        </p>
+
+
+        <label class="add-button">
+
+            + Add photographs
+
+            <input
+                type="file"
+                id="photoInput"
+                accept="image/*"
+                multiple
+            >
+
+        </label>
+
+    </div>
+
+</div>
+
+
+<div
+    class="gallery"
+    id="gallery"
+></div>
+
+
+</div>
+
+</section>
+
+
+<!-- =====================================================
+     TIMELINE
+===================================================== -->
+
+<section
+    class="timeline-section"
+    id="timeline"
+>
+
+<div class="container">
+
+
+<div class="timeline-intro">
+
+    <div>
+
+        <div class="eyebrow">
+            Our history
+        </div>
+
+        <h2 class="section-title">
+            Before & after.
+        </h2>
+
+    </div>
+
+
+    <p>
+
+        Every relationship has moments
+        that quietly change everything.
+        This is where yours live.
+
+    </p>
+
+</div>
+
+
+<div class="timeline">
+
+
+<div class="timeline-item">
+
+    <div class="timeline-dot"></div>
+
+    <div class="timeline-card">
+
+        <div class="timeline-date">
+            JAN 2025
+        </div>
+
+        <h3>
+            The beginning
+        </h3>
+
+        <p>
+            The day our story started.
+        </p>
+
+    </div>
+
+</div>
+
+
+<div class="timeline-item">
+
+    <div class="timeline-dot"></div>
+
+    <div class="timeline-card">
+
+        <div class="timeline-date">
+            MAR 2025
+        </div>
+
+        <h3>
+            First date
+        </h3>
+
+        <p>
+            The day everything suddenly
+            felt a little different.
+        </p>
+
+    </div>
+
+</div>
+
+
+<div class="timeline-item">
+
+    <div class="timeline-dot"></div>
+
+    <div class="timeline-card">
+
+        <div class="timeline-date">
+            JUL 2025
+        </div>
+
+        <h3>
+            Our first adventure
+        </h3>
+
+        <p>
+            Somewhere new, together.
+        </p>
+
+    </div>
+
+</div>
+
+
+<div class="timeline-item">
+
+    <div class="timeline-dot"></div>
+
+    <div class="timeline-card">
+
+        <div class="timeline-date">
+            TODAY
+        </div>
+
+        <h3>
+            Still writing it
+        </h3>
+
+        <p>
+            And hopefully there are
+            many more chapters to come.
+        </p>
+
+    </div>
+
+</div>
+
+
+</div>
+
+</div>
+
+</section>
+
+
+<!-- =====================================================
+     FAVORITES
+===================================================== -->
+
+<section
+    class="favorites-section"
+    id="favorites"
+>
+
+<div class="container">
+
+
+<div class="eyebrow">
+    The little things
+</div>
+
+<h2 class="section-title">
+    Our favorites.
+</h2>
+
+
+<div class="favorites-grid">
+
+
+<div class="favorite">
+
+    <span class="favorite-number">
+        01
+    </span>
+
+    <h3>
+        Our song
+    </h3>
+
+    <p>
+        Add the song that always
+        brings you back to each other.
+    </p>
+
+</div>
+
+
+<div class="favorite">
+
+    <span class="favorite-number">
+        02
+    </span>
+
+    <h3>
+        Our place
+    </h3>
+
+    <p>
+        That one place that somehow
+        feels different when you're together.
+    </p>
+
+</div>
+
+
+<div class="favorite">
+
+    <span class="favorite-number">
+        03
+    </span>
+
+    <h3>
+        Our food
+    </h3>
+
+    <p>
+        Because ordering the same thing
+        every time became tradition.
+    </p>
+
+</div>
+
+
+<div class="favorite">
+
+    <span class="favorite-number">
+        04
+    </span>
+
+    <h3>
+        Our inside joke
+    </h3>
+
+    <p>
+        Makes absolutely no sense
+        to anyone else.
+    </p>
+
+</div>
+
+
+<div class="favorite">
+
+    <span class="favorite-number">
+        05
+    </span>
+
+    <h3>
+        Our movie
+    </h3>
+
+    <p>
+        The one you've watched together
+        more times than necessary.
+    </p>
+
+</div>
+
+
+<div class="favorite">
+
+    <span class="favorite-number">
+        06
+    </span>
+
+    <h3>
+        Our dream
+    </h3>
+
+    <p>
+        Something that's still waiting
+        somewhere in the future.
+    </p>
+
+</div>
+
+
+</div>
+
+</div>
+
+</section>
+
+
+<!-- =====================================================
+     LETTER
+===================================================== -->
+
+<section
+    class="letter-section"
+    id="letter"
+>
+
+<div class="container center">
+
+
+<div class="eyebrow">
+    For you
+</div>
+
+<h2 class="section-title">
+    One more thing.
+</h2>
+
+
+<div class="letter">
+
+    <h3>
+        To my favorite person,
+    </h3>
+
+    <p>
+
+        I don't think we ever realize
+        we're living through a memory
+        while it's happening.
+
+        <br><br>
+
+        It's usually something small —
+        a conversation, a laugh in the car,
+        a random photograph, an ordinary
+        afternoon that somehow becomes
+        one of the days we remember most.
+
+        <br><br>
+
+        So here's to all of those moments.
+
+        The ones we've already had,
+        and all the ones that haven't
+        happened yet.
+
+    </p>
+
+    <div class="signature">
+        Always, me.
+    </div>
+
+</div>
+
+
+</div>
+
+</section>
+
+
+<footer>
+    made for two.
+</footer>
+
+
+</div>
+
+
+<!-- =====================================================
+     IMAGE MODAL
+===================================================== -->
+
+<div
+    class="modal"
+    id="modal"
+    role="dialog"
+    aria-modal="true"
+>
+
+    <button
+        class="modal-close"
+        id="modalClose"
+        aria-label="Close image"
+    >
+        ×
+    </button>
+
+    <img
+        id="modalImage"
+        src=""
+        alt="Memory"
+    >
+
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="supabase-config.js" defer></script>
+<script src="supabase.js" defer></script>
+<script src="netshop-config.js" defer></script>
+<script src="netshop.js" defer></script>
+<script src="script.js" defer></script>
+
+</body>
+
+</html>
