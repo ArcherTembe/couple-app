@@ -3067,6 +3067,7 @@ body.trial-mode .memory-date {
 
     .hero-grid {
         gap: 12mm;
+        align-items: start;
     }
 
     .hero-label {
@@ -3075,30 +3076,30 @@ body.trial-mode .memory-date {
     }
 
     .hero h1 {
-        font-size: 56px;
+        font-size: 64px;
         letter-spacing: -2px;
     }
 
     .hero-description {
         margin-top: 12px;
-        font-size: 10px;
+        font-size: 12px;
         line-height: 1.45;
     }
 
     .hero-date {
-        margin-top: 15px;
-        font-size: 9px;
+        margin-top: 18px;
+        font-size: 10px;
     }
 
     .hero-visual {
-        height: 250px;
+        height: min(52vh, 520px);
     }
 
     .hero-image {
         top: 8px;
-        width: min(220px, 75%);
-        height: 215px;
-        padding: 8px 8px 35px;
+        width: min(320px, 75%);
+        height: min(46vh, 460px);
+        padding: 10px 10px 45px;
     }
 
     .hero-placeholder {
@@ -3111,7 +3112,11 @@ body.trial-mode .memory-date {
     }
 
     .counter-section {
-        padding: 12px 0;
+        min-height: 26vh;
+        padding: 24px 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         break-before: avoid-page;
         break-inside: avoid;
         page-break-before: avoid;
@@ -3123,13 +3128,13 @@ body.trial-mode .memory-date {
     }
 
     .counter-section .section-title {
-        margin-top: 5px;
-        font-size: 30px;
+        margin-top: 8px;
+        font-size: 36px;
     }
 
     .counter {
-        gap: 30px;
-        margin-top: 14px;
+        gap: 34px;
+        margin-top: 20px;
     }
 
     .counter-item {
@@ -3137,7 +3142,7 @@ body.trial-mode .memory-date {
     }
 
     .counter-item strong {
-        font-size: 32px;
+        font-size: 38px;
     }
 
     .counter-item span {
