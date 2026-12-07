@@ -3013,7 +3013,7 @@ body.trial-mode .memory-date {
 }
 
 @page {
-    margin: 0 0 28mm;
+    margin: 0 0 21mm;
 }
 
 @media print {
@@ -3187,6 +3187,49 @@ body.trial-mode .memory-date {
     .timeline-intro p,
     .timeline-date {
         color: #625956 !important;
+    }
+
+    .favorites-section {
+        break-inside: auto;
+        padding: 12mm 0 0;
+    }
+
+    .favorites-grid {
+        margin-top: 10mm;
+    }
+
+    .favorite {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        padding: 16px 8px 14px;
+        orphans: 3;
+        widows: 3;
+    }
+
+    .favorite:nth-child(odd) {
+        padding-right: 7mm;
+    }
+
+    .favorite:nth-child(even) {
+        padding-left: 7mm;
+    }
+
+    .favorite h3 {
+        margin: 5px 0;
+        font-size: 20px;
+    }
+
+    .favorite p {
+        font-size: 9px;
+        line-height: 1.45;
+    }
+
+    .favorite-photo {
+        width: min(100%, 230px);
+        margin: 10px auto 2px;
+        padding: 6px;
+        break-inside: avoid;
+        page-break-inside: avoid;
     }
 
     .gallery {
