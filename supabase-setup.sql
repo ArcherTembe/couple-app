@@ -26,6 +26,8 @@ create table if not exists public.draft_shares (
 
 alter table public.draft_shares enable row level security;
 
+grant select, insert, update, delete on table public.draft_shares to service_role;
+
 drop policy if exists "Allow draft reads" on public.drafts;
 drop policy if exists "Allow draft writes" on public.drafts;
 drop policy if exists "Allow draft updates" on public.drafts;
