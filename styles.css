@@ -3065,9 +3065,7 @@ body.trial-mode .memory-date {
         width: 52mm;
         height: 18mm;
         max-width: none;
-        object-fit: cover;
-        object-position: center 43%;
-        mix-blend-mode: multiply;
+        object-fit: contain;
     }
 
     body,
