@@ -37,13 +37,13 @@ export default async function handler(req, res) {
   }
 
   const savedDraft = { ...draft, slug: normalizedSlug, pin: "" };
-  const update = await fetch(`${supabaseUrl}/rest/v1/drafts?reference=eq.${encodeURIComponent(row.reference)}`, {
+  const update = await fetch(`${supabaseUrl}/rest/v1/drafts?slug=eq.${encodeURIComponent(normalizedSlug)}&select=slug`, {
     method: "PATCH",
     headers: {
       apikey: serviceRoleKey,
       Authorization: `Bearer ${serviceRoleKey}`,
       "Content-Type": "application/json",
-      Prefer: "return=minimal"
+      Prefer: "return=representation"
     },
     body: JSON.stringify({
       draft: savedDraft,
@@ -52,6 +52,10 @@ export default async function handler(req, res) {
     })
   });
   if (!update.ok) return res.status(502).json({ ok: false, error: "Could not save keepsake data." });
+  const updatedRows = await update.json();
+  if (!Array.isArray(updatedRows) || !updatedRows.some((updatedRow) => updatedRow.slug === normalizedSlug)) {
+    return res.status(502).json({ ok: false, error: "Could not save keepsake data." });
+  }
 
   return res.status(200).json({ ok: true });
 }
