@@ -45,6 +45,7 @@ function blankDraft(mode = "partner") {
 
 let state = blankDraft();
 let previewMode = false;
+let sharePreviewMode = false;
 let paymentVerificationRunning = false;
 let paidSession = false;
 let paidPhone = "";
@@ -68,6 +69,21 @@ const translations = {
     privateKeepsake: "Your memories",
     previewSite: "Preview the site", previewSiteNote: "Look around the sample without opening this private keepsake.", exitPreview: "Exit preview",
     print: "Download / Print Memories PDF", printShort: "Print / PDF", addPhoto: "Add photo", changePhoto: "Change photo",
+    sharePartner: "Share with partner", shareTitle: "Private partner preview",
+    shareNote: "Create a read-only link and a separate passcode. Anyone with both can view this page; they still cannot edit it.",
+    partnerLinkLabel: "Partner preview link", partnerPasscodeLabel: "Partner passcode",
+    shareQrAlt: "QR code for the private partner preview",
+    createPartnerLink: "Create private preview link", copyPartnerLink: "Copy preview link",
+    copyPartnerPasscode: "Copy passcode", downloadQr: "Download QR code",
+    revokePartnerLink: "Revoke partner link", shareLinkReady: "Send the link and passcode separately.",
+    shareStory: "Make Story image", storyImageTitle: "A little moment, kept close.",
+    storyImageReady: "Your Story image is ready.", storyImageFailed: "Could not create the Story image.",
+    partnerPreviewTitle: "A private preview", partnerPreviewNote: "Enter the passcode shared with you by the page owner.",
+    partnerPasscode: "Partner passcode", openPartnerPreview: "Open preview",
+    partnerPreviewFailed: "That link or passcode is not valid.",
+    spotifyCode: "Get Spotify scan code",
+    qrSectionLabel: "A little more of us", qrSectionTitle: "Keep our story close.",
+    qrSectionNote: "Scan to open the private read-only preview. Ask the page owner for the separate passcode.",
     photoAdded: "Photo added.", photoUploadFallback: "Image storage is unavailable; using a compressed local image.",
     photoFailed: "Could not add this picture.", removePhoto: "Remove photo", published: "Published", loginTitle: "Log in to view your memories", loginButton: "Log in",
     loginNote: "Enter the name shown after ?p= in your link and the phone number used to pay.",
@@ -91,6 +107,21 @@ const translations = {
     privateKeepsake: "As suas memórias",
     previewSite: "Pré-visualizar o site", previewSiteNote: "Veja o exemplo sem abrir esta recordação privada.", exitPreview: "Sair da prévia",
     print: "Descarregar / Imprimir recordação em PDF", printShort: "Imprimir / PDF", addPhoto: "Adicionar foto", changePhoto: "Alterar foto",
+    sharePartner: "Partilhar com o parceiro", shareTitle: "Prévia privada para o parceiro",
+    shareNote: "Crie um link só para leitura e um código separado. Quem tiver ambos pode ver esta página, mas não pode editá-la.",
+    partnerLinkLabel: "Link da prévia do parceiro", partnerPasscodeLabel: "Código do parceiro",
+    shareQrAlt: "Código QR para a prévia privada do parceiro",
+    createPartnerLink: "Criar link de prévia privada", copyPartnerLink: "Copiar link da prévia",
+    copyPartnerPasscode: "Copiar código", downloadQr: "Descarregar código QR",
+    revokePartnerLink: "Revogar link do parceiro", shareLinkReady: "Envie o link e o código separadamente.",
+    shareStory: "Criar imagem para Story", storyImageTitle: "Um pequeno momento, guardado.",
+    storyImageReady: "A imagem para o Story está pronta.", storyImageFailed: "Não foi possível criar a imagem para o Story.",
+    partnerPreviewTitle: "Prévia privada", partnerPreviewNote: "Introduza o código enviado pelo proprietário da página.",
+    partnerPasscode: "Código do parceiro", openPartnerPreview: "Abrir prévia",
+    partnerPreviewFailed: "O link ou código não é válido.",
+    spotifyCode: "Obter código de leitura do Spotify",
+    qrSectionLabel: "Mais um pouco de nós", qrSectionTitle: "Guarde a nossa história por perto.",
+    qrSectionNote: "Leia para abrir a prévia privada. Peça o código separado ao proprietário da página.",
     photoAdded: "Foto adicionada.", photoUploadFallback: "O armazenamento de imagens está indisponível; será usada uma imagem comprimida local.",
     photoFailed: "Não foi possível adicionar esta imagem.", removePhoto: "Remover foto", published: "Publicado", loginTitle: "Inicie sessão para ver as suas memórias", loginButton: "Iniciar sessão",
     loginNote: "Introduza o nome depois de ?p= no link e o número de telefone usado no pagamento.",
@@ -299,9 +330,16 @@ function applyLanguage() {
   }
   setText(".floating-note", state.floatingNote);
   setText("footer", text.footer);
+  setText("#shareQrPage .eyebrow", text.qrSectionLabel);
+  setText("#shareQrTitle", text.qrSectionTitle);
+  setText("#shareQrPage p", text.qrSectionNote);
+  const shareQrPrint = document.getElementById("shareQrPrint");
+  if (shareQrPrint) shareQrPrint.alt = text.shareQrAlt;
 
   const songInput = document.getElementById("songLink");
   if (songInput) songInput.placeholder = text.songPlaceholder;
+  const spotifyCodeButton = document.getElementById("spotifyCodeButton");
+  if (spotifyCodeButton) spotifyCodeButton.textContent = text.spotifyCode;
   const placeInput = document.getElementById("placeInput");
   if (placeInput) placeInput.placeholder = text.placePlaceholder;
   document.querySelectorAll(".favorite-photo-control").forEach((control) => {
@@ -320,10 +358,12 @@ function applyLanguage() {
   const modeFriend = document.getElementById("modeFriend");
   const previewToggle = document.querySelector(".preview-toggle span");
   const publishButton = document.getElementById("publishButton");
+  const shareButton = document.getElementById("shareWithPartnerButton");
   if (modePartner) modePartner.textContent = text.partner;
   if (modeFriend) modeFriend.textContent = text.friend;
   if (previewToggle) previewToggle.textContent = previewMode ? text.exitPreview : text.preview;
   if (publishButton) publishButton.textContent = paidSession ? text.logout : text.publish;
+  if (shareButton) shareButton.textContent = text.sharePartner;
 
   document.getElementById("langEn")?.classList.toggle("active", language === "en");
   document.getElementById("langPt")?.classList.toggle("active", language === "pt");
@@ -335,7 +375,7 @@ function applyLanguage() {
     });
   }
 
-  const dateText = document.querySelector(".hero-date span:last-child");
+  const dateText = document.querySelector(".hero-date > span:not(.date-line)");
   if (dateText) dateText.textContent = formattedDate(state.startDate);
 }
 
@@ -365,8 +405,8 @@ function updatePrintAccess() {
 function printKeepsake() {
   if (!canPrintKeepsake()) {
     showToast(state.language === "pt"
-      ? "A impressão fica disponível após o pagamento ou ao abrir um link partilhado."
-      : "Printing is available after payment or when you open a shared link.");
+      ? "A impressão fica disponível após iniciar sessão numa página paga."
+      : "Printing is available after logging in to a paid page.");
     return;
   }
   window.print();
@@ -462,7 +502,7 @@ function applyDefaultsForMode() {
   document.querySelector(".hero h1").innerHTML = state.heroTitle;
   document.querySelector(".hero-description").textContent = state.heroDescription;
 
-  const dateText = document.querySelector(".hero-date span:last-child");
+  const dateText = document.querySelector(".hero-date > span:not(.date-line)");
   if (dateText) dateText.textContent = formattedDate(state.startDate);
 
   const favoriteSong = document.querySelector(".favorite:nth-child(1)");
@@ -528,7 +568,7 @@ function bindCoreEditableElements() {
   bindTimeline();
   bindFavorites();
 
-  const dateText = document.querySelector(".hero-date span:last-child");
+  const dateText = document.querySelector(".hero-date > span:not(.date-line)");
   if (dateText) {
     dateText.classList.add("date-display");
 
@@ -606,7 +646,13 @@ function renderGallery() {
   state.memories.forEach((memory, index) => {
     const card = document.createElement("article");
     card.className = "polaroid";
-    card.innerHTML = `<div class="polaroid-image"><img src="${memory.image}" alt="Memory"></div><div class="caption" contenteditable="true">${escapeHtml(memory.caption || "")}</div><input class="memory-date" type="date" value="${memory.date || ""}" aria-label="Date of memory"><button class="delete" type="button" aria-label="Delete memory">×</button>`;
+    const dateMarkup = sharePreviewMode
+      ? `<time class="memory-date" datetime="${escapeHtml(memory.date || "")}">${escapeHtml(formatMemoryDate(memory.date))}</time>`
+      : `<input class="memory-date" type="date" value="${escapeHtml(memory.date || "")}" aria-label="Date of memory">`;
+    const storyButton = paidSession
+      ? `<button class="story-share-button" type="button">${translations[state.language === "pt" ? "pt" : "en"].shareStory}</button>`
+      : "";
+    card.innerHTML = `<div class="polaroid-image"><img src="${memory.image}" alt="Memory"></div><div class="caption" contenteditable="${!sharePreviewMode}">${escapeHtml(memory.caption || "")}</div>${dateMarkup}${storyButton}<button class="delete" type="button" aria-label="Delete memory">×</button>`;
 
     card.querySelector(".polaroid-image").addEventListener("click", () => openModal(memory.image));
     card.querySelector(".caption").addEventListener("input", (event) => {
@@ -617,6 +663,13 @@ function renderGallery() {
     card.querySelector(".memory-date").addEventListener("change", (event) => {
       state.memories[index].date = event.target.value;
       saveDraft();
+    });
+    card.querySelector(".story-share-button")?.addEventListener("click", () => {
+      shareStoryImage({
+        image: memory.image,
+        caption: memory.caption,
+        date: memory.date
+      });
     });
     card.querySelector(".delete").addEventListener("click", () => {
       state.memories.splice(index, 1);
@@ -643,6 +696,157 @@ function renderHero() {
   heroImage.innerHTML = `<img src="${first.image}" alt="Our favorite memory"><div class="hero-caption">${escapeHtml(first.caption || "our favorite chapter")}</div>`;
 }
 
+function formatMemoryDate(value) {
+  if (!value) return "";
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString(state.language === "pt" ? "pt-MZ" : "en-US", {
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+}
+
+function loadImage(source) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Could not load an image for the Story card."));
+    image.src = source;
+  });
+}
+
+function drawWrappedStoryText(context, value, x, y, maxWidth, lineHeight, maxLines) {
+  const words = String(value || "").trim().split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = "";
+  words.forEach((word) => {
+    const candidate = line ? `${line} ${word}` : word;
+    if (line && context.measureText(candidate).width > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  });
+  if (line) lines.push(line);
+  const visibleLines = lines.slice(0, maxLines);
+  if (lines.length > maxLines) {
+    let finalLine = visibleLines[maxLines - 1];
+    while (finalLine && context.measureText(`${finalLine}…`).width > maxWidth) {
+      finalLine = finalLine.slice(0, -1);
+    }
+    visibleLines[maxLines - 1] = `${finalLine.trimEnd()}…`;
+  }
+  visibleLines.forEach((text, index) => context.fillText(text, x, y + index * lineHeight));
+}
+
+async function buildStoryImage({ image: imageSource, caption, date }) {
+  if (!imageSource) throw new Error("Choose a photo before creating a Story image.");
+  const [photo, logo] = await Promise.all([
+    loadImage(imageSource),
+    loadImage("print-logo.png")
+  ]);
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 1920;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Your browser cannot create a Story image.");
+
+  const background = context.createLinearGradient(0, 0, canvas.width, canvas.height);
+  background.addColorStop(0, "#fbf8f2");
+  background.addColorStop(1, "#f1e8e1");
+  context.fillStyle = background;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  context.strokeStyle = "#d8c8bf";
+  context.lineWidth = 2;
+  context.strokeRect(42, 42, 996, 1836);
+  context.textAlign = "center";
+  context.fillStyle = "#9c7772";
+  context.font = "600 24px Arial, sans-serif";
+  context.fillText("NOSSA VEZ  ·  OUR MOMENT", 540, 168);
+
+  context.fillStyle = "#252120";
+  context.font = "50px Georgia, serif";
+  drawWrappedStoryText(
+    context,
+    caption || (state.language === "pt" ? "Um momento nosso" : "A moment of ours"),
+    540,
+    278,
+    850,
+    66,
+    2
+  );
+
+  context.fillStyle = "#fffdf9";
+  context.shadowColor = "rgba(54, 37, 31, .18)";
+  context.shadowBlur = 34;
+  context.shadowOffsetY = 16;
+  context.fillRect(76, 424, 928, 1080);
+  context.shadowColor = "transparent";
+  context.shadowBlur = 0;
+  context.shadowOffsetY = 0;
+
+  const photoBox = { x: 104, y: 452, width: 872, height: 1024 };
+  const scale = Math.max(photoBox.width / photo.width, photoBox.height / photo.height);
+  const sourceWidth = photoBox.width / scale;
+  const sourceHeight = photoBox.height / scale;
+  context.drawImage(
+    photo,
+    (photo.width - sourceWidth) / 2,
+    (photo.height - sourceHeight) / 2,
+    sourceWidth,
+    sourceHeight,
+    photoBox.x,
+    photoBox.y,
+    photoBox.width,
+    photoBox.height
+  );
+
+  context.fillStyle = "#806d66";
+  context.font = "24px Arial, sans-serif";
+  context.fillText(formatMemoryDate(date), 540, 1600);
+  context.fillStyle = "#4b413c";
+  context.font = "italic 30px Georgia, serif";
+  context.fillText(translations[state.language === "pt" ? "pt" : "en"].storyImageTitle, 540, 1660);
+  context.drawImage(logo, 430, 1710, 220, 108);
+
+  const blob = await new Promise((resolve, reject) => {
+    canvas.toBlob((result) => {
+      if (result) resolve(result);
+      else reject(new Error("Could not encode the Story image."));
+    }, "image/png");
+  });
+  return blob;
+}
+
+async function shareStoryImage(options) {
+  if (!paidSession) return;
+  try {
+    const blob = await buildStoryImage(options);
+    const file = new File([blob], "nossa-vez-story.png", { type: "image/png" });
+    const canShareFile = typeof navigator.share === "function"
+      && (typeof navigator.canShare !== "function" || navigator.canShare({ files: [file] }));
+    if (canShareFile) {
+      await navigator.share({ files: [file], title: "Nossa Vez" });
+      return;
+    }
+
+    const url = URL.createObjectURL(blob);
+    const download = document.createElement("a");
+    download.href = url;
+    download.download = "nossa-vez-story.png";
+    download.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(translations[state.language === "pt" ? "pt" : "en"].storyImageReady);
+  } catch (error) {
+    if (error.name === "AbortError") return;
+    console.error("Could not create or share Story image:", error);
+    showToast(translations[state.language === "pt" ? "pt" : "en"].storyImageFailed);
+  }
+}
+
 function openModal(src) {
   const modal = document.getElementById("modal");
   const modalImage = document.getElementById("modalImage");
@@ -662,6 +866,7 @@ function closeModal() {
 function createEditorChrome() {
   const toolbar = document.createElement("div");
   toolbar.className = "editor-toolbar";
+  const text = translations[state.language === "pt" ? "pt" : "en"];
   toolbar.innerHTML = `
     <div class="language-switch" aria-label="Language">
       <button id="langEn" type="button">EN</button>
@@ -672,6 +877,7 @@ function createEditorChrome() {
       <button id="modeFriend" type="button">Best Friend</button>
     </div>
     <label class="preview-toggle"><input id="previewToggle" type="checkbox"> <span>Preview Mode</span></label>
+    <button id="shareWithPartnerButton" class="share-button" type="button">${text.sharePartner}</button>
     <button id="publishButton" class="publish-button" type="button">Log in</button>
   `;
   document.body.appendChild(toolbar);
@@ -681,6 +887,7 @@ function createEditorChrome() {
   document.getElementById("modePartner").addEventListener("click", () => switchMode("partner"));
   document.getElementById("modeFriend").addEventListener("click", () => switchMode("friend"));
   document.getElementById("previewToggle").addEventListener("change", (event) => setPreviewMode(event.target.checked));
+  document.getElementById("shareWithPartnerButton").addEventListener("click", openPartnerShareManager);
   document.getElementById("publishButton").addEventListener("click", () => {
     if (paidSession) logout();
     else openLogin();
@@ -856,7 +1063,7 @@ function openLogin() {
       if (element.dataset.draftHtml === "true") element.innerHTML = state[key];
       else element.textContent = state[key];
     });
-    const dateText = document.querySelector(".hero-date span:last-child");
+    const dateText = document.querySelector(".hero-date > span:not(.date-line)");
     if (dateText) dateText.textContent = formattedDate(state.startDate);
     const dateInput = document.getElementById("relationshipDateInput");
     if (dateInput) dateInput.value = state.startDate || "2025-01-01";
@@ -1131,6 +1338,197 @@ function bindFloatingNote() {
   });
 }
 
+async function postShareApi(path, body) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error(`The share service returned an invalid response (HTTP ${response.status}).`);
+  }
+  if (!response.ok || !result.ok) {
+    throw new Error(result.error || `The share request failed (HTTP ${response.status}).`);
+  }
+  return result;
+}
+
+function openPartnerShareManager() {
+  if (!paidSession || !paidPhone || !state.slug) {
+    showToast(state.language === "pt"
+      ? "Inicie sessão na sua página paga para partilhar."
+      : "Log in to your paid page before sharing.");
+    return;
+  }
+
+  document.getElementById("partnerShareModal")?.remove();
+  const text = translations[state.language === "pt" ? "pt" : "en"];
+  const modal = document.createElement("div");
+  modal.id = "partnerShareModal";
+  modal.className = "checkout-modal active";
+  modal.innerHTML = `
+    <div class="checkout-panel share-panel" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+      <button class="checkout-close" type="button" aria-label="Close">×</button>
+      <div class="eyebrow">${text.privateKeepsake}</div>
+      <h2 id="shareTitle">${text.shareTitle}</h2>
+      <p class="share-note">${text.shareNote}</p>
+      <div id="partnerShareResult" class="partner-share-result" hidden>
+        <img id="partnerShareQr" alt="${text.shareQrAlt}">
+        <label>${text.partnerLinkLabel}<input id="partnerShareUrl" type="url" readonly></label>
+        <label>${text.partnerPasscodeLabel}<input id="partnerSharePasscode" type="text" readonly></label>
+        <p>${text.shareLinkReady}</p>
+        <div class="share-modal-actions">
+          <button id="copyPartnerLink" type="button">${text.copyPartnerLink}</button>
+          <button id="copyPartnerPasscode" type="button">${text.copyPartnerPasscode}</button>
+          <button id="downloadPartnerQr" type="button">${text.downloadQr}</button>
+        </div>
+      </div>
+      <button id="createPartnerLink" class="netshop-button" type="button">${text.createPartnerLink}</button>
+      <button id="revokePartnerLink" class="check-payment-button" type="button">${text.revokePartnerLink}</button>
+      <p id="partnerShareStatus" class="login-error" role="status"></p>
+    </div>`;
+  document.body.appendChild(modal);
+  const closeModal = () => modal.remove();
+  modal.querySelector(".checkout-close").addEventListener("click", closeModal);
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) closeModal();
+  });
+
+  const createButton = modal.querySelector("#createPartnerLink");
+  const status = modal.querySelector("#partnerShareStatus");
+  createButton.addEventListener("click", async () => {
+    createButton.disabled = true;
+    status.textContent = "";
+    try {
+      const result = await postShareApi("/api/create-share-link", {
+        slug: state.slug,
+        phone: paidPhone
+      });
+      modal.querySelector("#partnerShareUrl").value = result.shareUrl;
+      modal.querySelector("#partnerSharePasscode").value = result.passcode;
+      modal.querySelector("#partnerShareQr").src = result.qrCode;
+      modal.querySelector("#partnerShareResult").hidden = false;
+      document.getElementById("shareQrPrint").src = result.qrCode;
+      document.getElementById("shareQrPage").hidden = false;
+      status.textContent = text.shareLinkReady;
+    } catch (error) {
+      console.error("Could not create partner preview:", error);
+      status.textContent = error.message;
+    } finally {
+      createButton.disabled = false;
+    }
+  });
+
+  modal.querySelector("#copyPartnerLink").addEventListener("click", async () => {
+    try {
+      await copyTextToClipboard(modal.querySelector("#partnerShareUrl").value);
+      status.textContent = text.copyPartnerLink;
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
+  modal.querySelector("#copyPartnerPasscode").addEventListener("click", async () => {
+    try {
+      await copyTextToClipboard(modal.querySelector("#partnerSharePasscode").value);
+      status.textContent = text.copyPartnerPasscode;
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
+  modal.querySelector("#downloadPartnerQr").addEventListener("click", () => {
+    const qr = modal.querySelector("#partnerShareQr");
+    if (!qr.src) return;
+    const download = document.createElement("a");
+    download.href = qr.src;
+    download.download = "nossa-vez-partner-preview-qr.png";
+    download.click();
+  });
+  modal.querySelector("#revokePartnerLink").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    status.textContent = "";
+    try {
+      await postShareApi("/api/revoke-share-link", {
+        slug: state.slug,
+        phone: paidPhone
+      });
+      modal.querySelector("#partnerShareResult").hidden = true;
+      modal.querySelector("#partnerShareUrl").value = "";
+      modal.querySelector("#partnerSharePasscode").value = "";
+      modal.querySelector("#partnerShareQr").removeAttribute("src");
+      document.getElementById("shareQrPage").hidden = true;
+      document.getElementById("shareQrPrint").removeAttribute("src");
+      status.textContent = state.language === "pt" ? "Link revogado." : "Partner link revoked.";
+    } catch (error) {
+      console.error("Could not revoke partner preview:", error);
+      status.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+function openSharePreview(token) {
+  document.getElementById("partnerPreviewModal")?.remove();
+  const modal = document.createElement("div");
+  modal.id = "partnerPreviewModal";
+  modal.className = "checkout-modal active";
+  modal.innerHTML = `
+    <div class="checkout-panel share-panel" role="dialog" aria-modal="true" aria-labelledby="partnerPreviewTitle">
+      <button class="checkout-close" type="button" aria-label="Close">×</button>
+      <div class="eyebrow">Nossa Vez</div>
+      <h2 id="partnerPreviewTitle">A private preview</h2>
+      <p class="share-note">Enter the passcode shared with you by the page owner.</p>
+      <form id="partnerPreviewForm">
+        <label>Partner passcode<input id="partnerPreviewPasscode" type="password" autocomplete="one-time-code" maxlength="128" required></label>
+        <button id="openPartnerPreview" class="netshop-button" type="submit">Open preview</button>
+      </form>
+      <p id="partnerPreviewError" class="login-error" role="status"></p>
+    </div>`;
+  document.body.appendChild(modal);
+  const input = modal.querySelector("#partnerPreviewPasscode");
+  const errorMessage = modal.querySelector("#partnerPreviewError");
+  const closeModal = () => {
+    modal.remove();
+    document.body.classList.remove("share-preview-pending");
+    const url = new URL(location.href);
+    url.searchParams.delete("s");
+    history.replaceState(null, "", url);
+  };
+  modal.querySelector(".checkout-close").addEventListener("click", closeModal);
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) closeModal();
+  });
+  modal.querySelector("#partnerPreviewForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = modal.querySelector("#openPartnerPreview");
+    button.disabled = true;
+    errorMessage.textContent = "";
+    try {
+      const result = await postShareApi("/api/open-share", { token, passcode: input.value });
+      sharePreviewMode = true;
+      state = { ...blankDraft(result.draft.mode), ...result.draft };
+      document.body.classList.remove("share-preview-pending", "trial-mode");
+      document.body.classList.add("share-preview-mode");
+      modal.remove();
+      renderDraftState();
+      document.querySelectorAll(".editable,[contenteditable='true']").forEach((element) => {
+        element.contentEditable = "false";
+      });
+    } catch (error) {
+      console.warn("Could not open partner preview:", error);
+      errorMessage.textContent = error.message;
+      input.select();
+    } finally {
+      button.disabled = false;
+    }
+  });
+  input.focus();
+}
+
 async function unlockAfterPayment() {
   state.slug = normalizeSlug(state.slug);
   if (!state.slug) state.slug = `keepsake-${Date.now().toString(36)}`;
@@ -1157,28 +1555,18 @@ function showPublishSuccess() {
   const modal = document.getElementById("checkoutModal");
   if (modal) modal.remove();
 
-  const shareUrl = `${location.origin}${location.pathname}?p=${encodeURIComponent(state.slug)}`;
   const panel = document.createElement("div");
   panel.className = "publish-success";
   panel.innerHTML = `
     <button class="publish-success-dismiss" type="button" aria-label="${state.language === "pt" ? "Fechar notificação" : "Dismiss notification"}">×</button>
     <div class="payment-success-heading"><span class="payment-success-check">✓</span><strong>${state.language === "pt" ? "Pagamento confirmado · Publicado" : "Payment confirmed · Published"}</strong></div>
-    <a href="${shareUrl}" target="_blank">${shareUrl}</a>
-    <div class="publish-success-actions"><button id="copyLinkButton" type="button">${state.language === "pt" ? "Copiar link" : "Copy link"}</button><button id="printButton" type="button">${state.language === "pt" ? "Imprimir / PDF" : "Print / PDF"}</button></div>`;
+    <p>${state.language === "pt" ? "Partilhe uma prévia privada sem revelar os seus dados de pagamento." : "Share a private preview without revealing your payment details."}</p>
+    <div class="publish-success-actions"><button id="sharePartnerAfterPayment" type="button">${state.language === "pt" ? "Partilhar com o parceiro" : "Share with partner"}</button><button id="printButton" type="button">${state.language === "pt" ? "Imprimir / PDF" : "Print / PDF"}</button></div>`;
   document.body.appendChild(panel);
   document.getElementById("printButton").addEventListener("click", printKeepsake);
+  document.getElementById("sharePartnerAfterPayment").addEventListener("click", openPartnerShareManager);
   panel.querySelector(".publish-success-dismiss").addEventListener("click", () => panel.remove());
   enableSwipeToDismiss(panel);
-  document.getElementById("copyLinkButton").addEventListener("click", async (event) => {
-    try {
-      await copyTextToClipboard(shareUrl);
-      showToast(state.language === "pt" ? "Link copiado." : "Link copied.");
-    } catch (_) {
-      showToast(state.language === "pt"
-        ? "Não foi possível copiar. Selecione e copie o link acima."
-        : "Could not copy the link. Select and copy the URL above.");
-    }
-  });
 }
 
 function showPaymentStatus(status) {
@@ -1242,8 +1630,11 @@ function setupFavoritesControls() {
   if (songCard) {
     const box = document.createElement("div");
     box.className = "favorite-control";
-    box.innerHTML = '<input id="songLink" type="url" placeholder="Spotify or YouTube link"><div id="songEmbed"></div>';
-    songCard.appendChild(box);
+    box.innerHTML = '<input id="songLink" type="url" placeholder="Spotify or YouTube link"><button id="spotifyCodeButton" class="spotify-code-button" type="button" hidden></button>';
+    const player = document.createElement("div");
+    player.id = "songEmbed";
+    player.className = "song-embed";
+    songCard.append(box, player);
     const input = box.querySelector("#songLink");
     input.value = state.songLink || "";
     input.addEventListener("change", () => {
@@ -1251,13 +1642,34 @@ function setupFavoritesControls() {
       saveDraft();
       renderSongEmbed();
     });
+    box.querySelector("#spotifyCodeButton").addEventListener("click", async () => {
+      const spotifyUri = box.querySelector("#spotifyCodeButton").dataset.spotifyUri;
+      if (!spotifyUri) return;
+      window.open("https://www.spotifycodes.com/", "_blank", "noopener,noreferrer");
+      try {
+        await copyTextToClipboard(spotifyUri);
+        showToast(state.language === "pt"
+          ? "URI copiado. Cole-o no gerador oficial de códigos Spotify."
+          : "Spotify URI copied. Paste it into the official Spotify Codes generator.");
+      } catch (error) {
+        console.warn("Could not copy Spotify URI:", error);
+        showToast(state.language === "pt"
+          ? "Não foi possível copiar o URI do Spotify."
+          : "Could not copy the Spotify URI.");
+      }
+    });
   }
 
   if (placeCard) {
     const box = document.createElement("div");
     box.className = "favorite-control";
-    box.innerHTML = '<input id="placeInput" type="text" placeholder="Place name or Google Maps link"><a id="placeLink" target="_blank" rel="noopener"></a>';
-    placeCard.appendChild(box);
+    box.innerHTML = '<input id="placeInput" type="text" placeholder="Place name or Google Maps link">';
+    const placeLink = document.createElement("a");
+    placeLink.id = "placeLink";
+    placeLink.className = "place-preview";
+    placeLink.target = "_blank";
+    placeLink.rel = "noopener noreferrer";
+    placeCard.append(box, placeLink);
     const input = box.querySelector("#placeInput");
     input.value = state.placeLink || "";
     input.addEventListener("input", () => {
@@ -1353,8 +1765,17 @@ function renderFavoritePhotos() {
     }
 
     const text = translations[state.language === "pt" ? "pt" : "en"];
-    preview.innerHTML = `<figure class="favorite-photo"><img src="${escapeHtml(image)}" alt="${escapeHtml(title)}"><button class="favorite-photo-delete" type="button" aria-label="${text.removePhoto}" title="${text.removePhoto}">×</button></figure>`;
-    preview.querySelector(".favorite-photo-delete").addEventListener("click", () => {
+    const storyButton = paidSession
+      ? `<button class="favorite-photo-share" type="button">${text.shareStory}</button>`
+      : "";
+    const deleteButton = sharePreviewMode
+      ? ""
+      : `<button class="favorite-photo-delete" type="button" aria-label="${text.removePhoto}" title="${text.removePhoto}">×</button>`;
+    preview.innerHTML = `<figure class="favorite-photo"><img src="${escapeHtml(image)}" alt="${escapeHtml(title)}">${storyButton}${deleteButton}</figure>`;
+    preview.querySelector(".favorite-photo-share")?.addEventListener("click", () => {
+      shareStoryImage({ image, caption: title });
+    });
+    preview.querySelector(".favorite-photo-delete")?.addEventListener("click", () => {
       state[`favorite_${index}_image`] = "";
       saveDraft();
       renderFavoritePhotos();
@@ -1362,26 +1783,58 @@ function renderFavoritePhotos() {
   });
 }
 
-function spotifyEmbedUrl(link) {
-  if (link.includes("open.spotify.com/")) {
-    const clean = link.split("?")[0].replace("open.spotify.com", "open.spotify.com/embed");
-    return clean;
+function getSpotifyContent(link) {
+  try {
+    const url = new URL(link);
+    if (url.protocol !== "https:" || !["open.spotify.com", "www.open.spotify.com"].includes(url.hostname)) return null;
+    const match = url.pathname.match(/^\/(track|album|playlist|artist|episode|show)\/([A-Za-z0-9]+)\/?$/);
+    if (!match) return null;
+    return {
+      embedUrl: `https://open.spotify.com/embed/${match[1]}/${match[2]}`,
+      uri: `spotify:${match[1]}:${match[2]}`,
+      isTrack: match[1] === "track"
+    };
+  } catch {
+    return null;
   }
-  return "";
 }
 
 function renderSongEmbed() {
   const target = document.getElementById("songEmbed");
+  const codeButton = document.getElementById("spotifyCodeButton");
   if (!target) return;
   const link = state.songLink || "";
-  let html = "";
-  if (link.includes("open.spotify.com")) {
-    html = `<iframe title="Spotify player" src="${escapeHtml(spotifyEmbedUrl(link))}" allow="encrypted-media" loading="lazy"></iframe>`;
-  } else {
-    const match = link.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]+)/);
-    if (match) html = `<iframe title="YouTube player" src="https://www.youtube-nocookie.com/embed/${match[1]}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
+  target.replaceChildren();
+  const spotifyContent = getSpotifyContent(link);
+  if (spotifyContent) {
+    const iframe = document.createElement("iframe");
+    iframe.title = "Spotify player";
+    iframe.src = spotifyContent.embedUrl;
+    iframe.allow = "encrypted-media";
+    iframe.loading = "lazy";
+    target.appendChild(iframe);
+    if (codeButton) {
+      codeButton.hidden = !spotifyContent.isTrack;
+      codeButton.dataset.spotifyUri = spotifyContent.isTrack ? spotifyContent.uri : "";
+      codeButton.textContent = translations[state.language === "pt" ? "pt" : "en"].spotifyCode;
+    }
+    return;
   }
-  target.innerHTML = html;
+
+  const match = link.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]+)/);
+  if (match) {
+    const iframe = document.createElement("iframe");
+    iframe.title = "YouTube player";
+    iframe.src = `https://www.youtube-nocookie.com/embed/${match[1]}`;
+    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+    iframe.allowFullscreen = true;
+    iframe.loading = "lazy";
+    target.appendChild(iframe);
+  }
+  if (codeButton) {
+    codeButton.hidden = true;
+    codeButton.dataset.spotifyUri = "";
+  }
 }
 
 function renderPlacePreview() {
@@ -1389,7 +1842,11 @@ function renderPlacePreview() {
   const link = document.getElementById("placeLink");
   if (!input || !link) return;
   const value = state.placeLink || "";
-  const href = value.includes("http") ? value : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(value)}`;
+  let href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(value)}`;
+  try {
+    const parsedUrl = new URL(value);
+    if (parsedUrl.protocol === "https:" || parsedUrl.protocol === "http:") href = parsedUrl.href;
+  } catch {}
   link.href = href;
   link.textContent = value ? `📍 ${value}` : "";
   link.classList.toggle("visible", !!value);
@@ -1472,6 +1929,12 @@ function init() {
   }, { passive: true });
   updateCounter();
   setInterval(updateCounter, 1000);
+  const shareToken = new URLSearchParams(location.search).get("s");
+  if (shareToken) {
+    document.body.classList.add("share-preview-pending");
+    openSharePreview(shareToken);
+    return;
+  }
   checkPaymentCallback();
 
   const pendingReference = localStorage.getItem("pendingPaymentReference") || null;
