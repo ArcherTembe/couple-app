@@ -47,6 +47,7 @@ let state = blankDraft();
 let previewMode = false;
 let sharePreviewMode = false;
 let paymentVerificationRunning = false;
+let paymentStatusTimeout = null;
 let paidSession = false;
 let paidPhone = "";
 let paidDraftSaveQueue = Promise.resolve();
@@ -1587,9 +1588,13 @@ function showPaymentStatus(status) {
 
   panel.innerHTML = `<span class="payment-status-dot"></span><div><strong>${copy[status]}</strong><small>${state.language === "pt" ? "Mantenha esta página aberta até as suas memórias serem guardadas." : "Keep this page open until your memories are saved."}</small></div>`;
   panel.dataset.status = status;
+  clearTimeout(paymentStatusTimeout);
+  paymentStatusTimeout = setTimeout(hidePaymentStatus, 3000);
 }
 
 function hidePaymentStatus() {
+  clearTimeout(paymentStatusTimeout);
+  paymentStatusTimeout = null;
   document.getElementById("paymentStatus")?.remove();
 }
 
